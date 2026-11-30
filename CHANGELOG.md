@@ -4,6 +4,10 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.3.2 — 30.11.2026 — Telefonda üst çubukta kullanıcı adı okunur
+- Dar ekranda (≤ 560 px, telefonlar) üst çubuk iki satır olur: üstte logo, zil, dil ve Çıkış; altta tam genişlikte avatar, kullanıcı adı ve rol / firma. Eskiden ad aynı satırda "M…" diye kısalıyordu. Menü şeridi (Siparişlerim, Yeni Sipariş …) değişmedi, sağa sola kaymaya devam eder; sol kenardaki menü oku şeridin başında kalır.
+- Yalnızca görünüm (CSS); geniş ekran ve hiçbir işlev değişmedi.
+
 ## 4.3.1 — 30.11.2026 — Bedelsiz camda yöneticinin müşteri fiyatı; müşteri fiyatı 0 olabilir (karar 334)
 - **Fabrikadan bedelsiz gelen cam:** satışın bedelsiz işaretlediği satırda yöneticinin teklif tablosunda müşteri fiyatı **kendiliğinden 0** gelir ve kutu açıktır. Yönetici 0 bırakırsa satır müşteriye bedelsiz gider; gerekirse **kendi müşteri satış fiyatını** yazar — satır müşteriye ücretli olur, fabrika maliyeti 0 kalır ("fabrikadan bedelsiz" rozeti, yalnızca yönetici görür). Bu satır "maliyet eksik" uyarısına girmez (tedarikçi sayfası, yükleme onayı). Satış satırı kendi işaretlediği gibi bedelsiz görür; müşteri ve denetimci işareti hiç almaz.
 - **Müşteri fiyatı 0 kabul edilir:** yönetici ücretli bir satırda da müşteri fiyatını 0 girip müşteriye gönderebilir (eskiden "fiyat boş" diye engelleniyordu). Yalnızca boş fiyat eksik sayılır. Satışın fiyatı (fabrika fiyatı) için kural değişmedi: 0 kabul edilmez, satır bedelsiz işaretlenir.
