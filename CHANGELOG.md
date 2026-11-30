@@ -4,10 +4,14 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.4.1 — 30.11.2026 — Android: Play imzalama anahtarı (karar 335)
+- `/.well-known/assetlinks.json` listesine Google Play'in uygulama imzalama anahtarının parmak izi eklendi. Play'den kurulan uygulama artık adres çubuğu olmadan açılır (listede yükleme anahtarı da duruyor).
+- Sitenin işleyişinde başka bir değişiklik yok.
+
 ## 4.4.0 — 30.11.2026 — Google Play için Android uygulaması (karar 335)
 - **TAKİP Android uygulaması** (`ro.gkh.takip`, Trusted Web Activity): telefonda tam ekran, adres çubuğu olmadan **canlı siteyi** (https://takip.gkh.ro) açar. Uygulamanın kendi kodu yoktur; ekranlar, kurallar, bildirimler ve her güncelleme siteden gelir — **web sürümleri uygulamaya Play'e yeni paket yüklemeden ulaşır.** Play'e yeni paket yalnızca kabuk (simge, ad, paket) değişirse gerekir.
 - Proje `android/` klasöründe; imzalı Play paketi (AAB) ve deneme APK'sı GitHub Actions'ta derlenir (`.github/workflows/android.yml`, yalnızca `android/**` değişince veya elle). İmza anahtarı depoda değildir: GitHub sırlarından geçici dosyaya yazılır, iş bitince silinir.
-- Site `/.well-known/assetlinks.json` adresinden uygulamanın imza parmak izlerini yayımlar (Android'in "bu uygulama bu sitenin" doğrulaması). Listede yükleme anahtarı ve Play uygulama imzalama anahtarı var.
+- Site `/.well-known/assetlinks.json` adresinden uygulamanın imza parmak izlerini yayımlar (Android'in "bu uygulama bu sitenin" doğrulaması).
 - Bildirimler: telefon bildirimleri (4.2.33) uygulamada da çalışır; uygulama bildirim iznini Android'in kendi izin penceresiyle ister.
 - Uygulama Android 7.0 ve üzerinde çalışır (minSdk 24 — Google Play otomatik koruması bunu şart koşuyor).
 - Sitenin işleyişinde başka bir değişiklik yok.
