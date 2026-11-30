@@ -13,3 +13,11 @@ uploads/
 
 # Demo ortamı (Codespaces)
 DEMO-GIRIS.txt
+
+# Android uygulaması (TWA) derleme çıktıları ve imza anahtarları — anahtar asla depoya girmez (karar 335)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

@@ -1,0 +1,71 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Kabuk yalnızca canlı siteyi açar. Sürüm numarasını iş akışı verir (ANDROID_VERSION_CODE); elde derlemede 1.
+def envInt = { String name, int fallback -> (System.getenv(name) ?: "${fallback}") as int }
+
+android {
+    namespace 'ro.gkh.takip'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'ro.gkh.takip'
+        minSdk 23
+        targetSdk 36
+        versionCode envInt('ANDROID_VERSION_CODE', 1)
+        versionName System.getenv('ANDROID_VERSION_NAME') ?: '1.0.0'
+
+        // Tek adres burada: TWA bu adresi açar, assetlinks doğrulaması ve bağlantı yakalama bu ana bilgisayar içindir.
+        def host = 'takip.gkh.ro'
+        manifestPlaceholders = [
+            hostName       : host,
+            launchUrl      : "https://${host}/",
+            providerAuthority: 'ro.gkh.takip.fileprovider',
+        ]
+        resValue 'string', 'appName', 'GKH TAKİP'
+        resValue 'string', 'launcherName', 'TAKİP'
+        resValue 'string', 'assetStatements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\"}}]"
+    }
+
+    // İmza anahtarı depoda DEĞİLDİR: iş akışı GitHub sırlarından geçici bir dosyaya yazar (ANDROID_KEYSTORE_FILE).
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        resValues true
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

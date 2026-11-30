@@ -16,6 +16,10 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/pdfjs/**': ['./node_modules/pdfjs-dist/standard_fonts/**', './node_modules/pdfjs-dist/cmaps/**'],
   },
+  // Android uygulaması (TWA) doğrulaması: Next noktalı klasörleri yönlendirmez, dosya buradan sunulur (karar 335).
+  async rewrites() {
+    return [{ source: '/.well-known/assetlinks.json', destination: '/android/assetlinks' }];
+  },
   experimental: {
     // Sunucu işlemlerinin gövde sınırı TEK ve geneldir (işlem ya da sayfa başına verilemez). 250 MB, yeni sipariş formunda
     // müşteriye yazılan kuraldır ("dosya başına en fazla 100 MB, toplam 250 MB") — düşürmek ürün kararıdır. Asıl sınır
