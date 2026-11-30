@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const WORKFLOWS = ['.github/workflows/ci.yml', '.github/workflows/demo-env.yml', '.github/workflows/deploy-test.yml'];
+const WORKFLOWS = ['.github/workflows/ci.yml', '.github/workflows/demo-env.yml', '.github/workflows/deploy-test.yml', '.github/workflows/android.yml'];
 const ci = read('.github/workflows/ci.yml');
 const [head, writeJob] = ci.split('\n  geri-yaz:\n');
 const buildJob = head.slice(head.indexOf('\n  build-test:\n'));
@@ -27,7 +27,7 @@ test('her iş akışının üst düzey izni yalnızca okuma; yazma izni yalnızc
 test('test işi jetonu diske bırakmaz ve jetona hiç dokunmaz', () => {
   assert.match(buildJob, /uses: actions\/checkout@[0-9a-f]{40} # v4\n {8}with:\n {10}persist-credentials: false/);
   assert.doesNotMatch(buildJob, /github\.token|secrets\.|x-access-token|git push/);
-  for (const p of ['.github/workflows/demo-env.yml', '.github/workflows/deploy-test.yml']) {
+  for (const p of ['.github/workflows/demo-env.yml', '.github/workflows/deploy-test.yml', '.github/workflows/android.yml']) {
     for (const m of read(p).matchAll(/uses: actions\/checkout@\S+[^\n]*\n((?: {8,}.*\n)*)/g)) {
       assert.match(m[1], /persist-credentials: false/, p);
     }

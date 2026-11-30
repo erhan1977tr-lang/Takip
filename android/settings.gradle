@@ -1,0 +1,18 @@
+// GKH TAKİP Android kabuğu (TWA): canlı https://takip.gkh.ro adresini açar, uygulamanın kendisi sunucudadır.
+// Web'e çıkan her güncelleme uygulamaya Play Store'a yeni sürüm yüklemeden gelir (karar 335).
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'takip-android'
+include ':app'
