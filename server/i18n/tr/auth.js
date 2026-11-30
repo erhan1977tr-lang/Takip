@@ -14,6 +14,8 @@ export default {
     demoTitle: 'Demo ortamı',
     demoIntro: '— örnek verilerle çalışır. Bir hesap seçin:',
     demoPassword: 'Şifre, demo ortamındaki DEMO-GIRIS.txt dosyasındadır.',
+    playAlt: 'Google Play\'den indirin',
+    playLegal: 'Google Play ve Google Play logosu, Google LLC\'nin ticari markalarıdır.',
   },
   setup: {
     step1Title: 'Hesabınızı etkinleştirin',

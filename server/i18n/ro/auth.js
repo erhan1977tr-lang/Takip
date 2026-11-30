@@ -14,6 +14,8 @@ export default {
     demoTitle: 'Mediu demo',
     demoIntro: '— funcționează cu date de exemplu. Alegeți un cont:',
     demoPassword: 'Parola se află în fișierul DEMO-GIRIS.txt din mediul demo.',
+    playAlt: 'Descarcă de pe Google Play',
+    playLegal: 'Google Play și sigla Google Play sunt mărci comerciale ale Google LLC.',
   },
   setup: {
     step1Title: 'Activați-vă contul',

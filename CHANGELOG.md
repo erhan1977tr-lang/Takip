@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.4.3 — 30.11.2026 — Google Play bağlantısı: davet e-postası ve giriş sayfası (karar 336)
+- Davet e-postasına (yeni kullanıcı daveti ve yöneticinin başlattığı şifre kurulum kodu) "Android uygulamasını Google Play'den indirin" metin bağlantısı eklendi (Türkçe, Romence, İngilizce). E-posta adresi değişikliği kodu e-postası değişmedi; e-postaya resim eklenmedi.
+- Giriş sayfasına resmi "Google Play'den indirin" rozeti eklendi (seçilen dile göre Türkçe ya da Romence), altında Google'ın istediği marka notu ile. Rozet uygulamanın içinde, ana ekrana eklenmiş sürümde ve iPhone'da gösterilmez.
+- Rozet görselleri Google'ın resmi dosyalarıdır, değiştirilmeden sitenin kendisinden sunulur. Başka hiçbir ekran, e-posta ya da işlev değişmedi.
+
 ## 4.4.2 — 30.11.2026 — Telefonda üst çubukta kullanıcı adı okunur
 - Dar ekranda (≤ 560 px, telefonlar) üst çubuk iki satır olur: üstte logo, zil, dil ve Çıkış; altta tam genişlikte avatar, kullanıcı adı ve rol / firma. Eskiden ad aynı satırda "M…" diye kısalıyordu. Menü şeridi (Siparişlerim, Yeni Sipariş …) değişmedi, sağa sola kaymaya devam eder; sol kenardaki menü oku şeridin başında kalır.
 - Yalnızca görünüm (CSS); geniş ekran ve hiçbir işlev değişmedi. Android uygulaması siteyi açtığı için değişiklik uygulamada da görünür; Play'e yeni paket gerekmez.
