@@ -543,8 +543,9 @@ export default async function OrderPage({
             description: locale === 'ro' && l.descriptionRo ? l.descriptionRo : l.description,
             poz: l.poz ?? '', enMm: l.enMm?.toString() ?? '', boyMm: l.boyMm?.toString() ?? '',
             adet: String(l.adet), unit: l.unit, unitPrice: Number(l.unitPrice) ? Number(l.unitPrice).toFixed(2) : '',
-            kind: l.kind, free: l.free, listPrice: l.listPrice != null ? Number(l.listPrice).toFixed(2) : '',
-            id: l.id, offerPrice: l.offerPrice != null ? Number(l.offerPrice).toFixed(2) : '', comp: l.compensationId ? compTagText(l.compensationId) : undefined, splitGroup: l.splitGroup ?? '',
+            kind: l.kind, free: l.free || !!l.factoryFree, listPrice: l.listPrice != null ? Number(l.listPrice).toFixed(2) : '',
+            // Bedelsiz satırda müşteri fiyatı kendiliğinden 0; fabrikadan bedelsiz + müşteriye ücretli satırda yöneticinin fiyatı (karar 334)
+            id: l.id, offerPrice: l.free ? '0.00' : l.offerPrice != null ? Number(l.offerPrice).toFixed(2) : '', comp: l.compensationId ? compTagText(l.compensationId) : undefined, splitGroup: l.splitGroup ?? '',
             crate: l.crateFee,
             // Bir camın kayıtlı m²'si (karar 261; boş = eski satır) ve şekilli cam (karar 262)
             pieceM2: l.pieceM2 != null ? String(l.pieceM2) : '', shaped: !!l.shaped,
@@ -1042,6 +1043,8 @@ function OfferView({ order, offer, isCustomer, finalPrice, versions, updateHref,
                       {/* Şekilli cam (karar 262): satırın niteliği, herkes görür */}
                       {!sub && l.shaped && <> <span className="badge badge-info" data-shaped>{t('offer.shaped')}</span></>}
                       {l.free && <> <span className="badge badge-ok">{t('offer.free')}</span></>}
+                      {/* Fabrikadan bedelsiz, müşteriye ücretli (karar 334): yalnızca yönetici görür */}
+                      {admin && l.factoryFree && <> <span className="badge badge-info" data-factory-free>{t('offer.factoryFree')}</span></>}
                       {/* Yöneticinin sandık bedeli (Paket 4): satış bu satırı hiç almaz; yönetici "satış görmez" rozetiyle görür */}
                       {admin && l.crateFee && <> <span className="badge badge-info" data-crate-fee>{t('offer.editor.crateBadge')}</span></>}
                       {salesCrate && <> <span className="badge badge-info" data-sales-crate>{t('offer.editor.salesCrateAdminBadge')}</span></>}
@@ -1049,7 +1052,7 @@ function OfferView({ order, offer, isCustomer, finalPrice, versions, updateHref,
                     <td>{l.poz ?? ''}</td>
                     <td className="num">{l.enMm ?? ''}</td><td className="num">{l.boyMm ?? ''}</td><td className="num">{l.adet}</td>
                     <td className="num">{!sub && l.unit === 'm2' ? `${fmtM2(tot.metraj)} m²` : '—'}</td>
-                    <td className={`num${admin ? ' muted' : ''}`}>{l.free ? t('offer.free') : unitTxt(l.unitPrice)}</td>
+                    <td className={`num${admin ? ' muted' : ''}`}>{l.free || (admin && l.factoryFree) ? t('offer.free') : unitTxt(l.unitPrice)}</td>
                     {admin && <td className="num">{l.free ? t('offer.free') : unitTxt(l.offerPrice)}</td>}
                     <td className="num">{fmtNum(tot.amount)}</td>
                     {compCol && (

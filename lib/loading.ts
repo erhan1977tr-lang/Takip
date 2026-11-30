@@ -97,7 +97,7 @@ export async function replanRowsBetween(user: CurrentUser, from: Date, to: Date)
       return {
         ...(base?.lines.find((l) => l.id === s.offerLineId) ?? {}),
         id: s.offerLineId ?? s.id, offerId: base?.id ?? '', sortOrder: s.sortOrder, description: s.description, descriptionRo: s.descriptionRo,
-        enMm: s.enMm, boyMm: s.boyMm, adet: r.quantity, unit: s.unit, kind: s.kind, free: s.free, glassProductId: s.glassProductId,
+        enMm: s.enMm, boyMm: s.boyMm, adet: r.quantity, unit: s.unit, kind: s.kind, free: s.free, factoryFree: !!s.factoryFree, glassProductId: s.glassProductId,
         weightKgM2: s.weightKgM2, unitPrice: s.unitCost, offerPrice: s.unitSale, listPrice: null, pieceBase: s.pieceBase, pieceM2: s.pieceM2 ?? null, splitGroup: null,
       } as unknown as OrderRow['offers'][number]['lines'][number];
     });
@@ -373,7 +373,7 @@ export async function confirmedDayRows(user: CurrentUser, day: string): Promise<
       return {
         ...(base?.lines.find((l) => l.id === it.offerLineId) ?? {}),
         id: it.offerLineId ?? it.id, offerId: base?.id ?? '', sortOrder: it.sortOrder, description: it.description, descriptionRo: it.descriptionRo,
-        enMm: it.enMm, boyMm: it.boyMm, adet: it.quantity, unit: it.unit, kind: it.kind, free: it.free, glassProductId: it.glassProductId,
+        enMm: it.enMm, boyMm: it.boyMm, adet: it.quantity, unit: it.unit, kind: it.kind, free: it.free, factoryFree: !!it.factoryFree, glassProductId: it.glassProductId,
         weightKgM2: it.weightKgM2, unitPrice: it.unitCost, offerPrice: it.unitSale, listPrice: null, pieceBase: it.pieceBase ?? 0, pieceM2: it.pieceM2 ?? null, splitGroup: null,
         crateFee: it.offerLine?.crateFee ?? false,
       } as unknown as OrderRow['offers'][number]['lines'][number];

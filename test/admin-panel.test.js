@@ -132,7 +132,7 @@ test('yapı: kilit, fiyat kaydı, sandık bedeli ve silme tek kuraldan; gizleme 
   assert.match(upd, /adminInput\(payload\.lines, prev\.lines\)/);
   assert.match(tr, /WorkflowError\('CRATE_FEE_ADMIN'\)/);
   // Satışa giden teklif verisinde sandık bedeli satırı yok (sunucuda — sayfa, Teklifler, yükleme verisi aynı temizlikten geçer)
-  assert.match(src('lib/orders.ts'), /o\.lines\.filter\(\(l\) => !l\.crateFee\)\.map\(\(l\) => \(\{ \.\.\.l, offerPrice: null \}\)\)/);
+  assert.match(src('lib/orders.ts'), /o\.lines\.filter\(\(l\) => !l\.crateFee\)\.map\(\(l\) => \(\{ \.\.\.l, offerPrice: null[,\s}]/);
   assert.match(src('app/(panel)/teklifler/page.tsx'), /lines: \{ where: \{ crateFee: false \} \}/);
   // "+ Sandık parası" yalnızca yönetici düzenleyicisinde
   assert.match(src('app/(panel)/siparisler/[id]/OfferEditor.tsx'), /\{adminMode && <button type="button" className="btn" onClick=\{addCrate\}>/);

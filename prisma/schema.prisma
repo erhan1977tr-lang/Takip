@@ -747,6 +747,10 @@ model OfferLine {
   unitPrice   Decimal @default(0) @db.Decimal(12, 2)
   kind        String  @default("CAM") // CAM | CNC | DELIK — CNC ve delik satırları üstlerindeki cam satırına aittir
   free        Boolean @default(false) // bedelsiz: fiyat 0 kabul edilir
+  // Fabrikadan bedelsiz, müşteriye ücretli (4.3.1, karar 334): satış satırı bedelsiz işaretledi (maliyet 0), yönetici
+  // müşteri fiyatı girdi. Bu satırda free = false, unitPrice = 0, offerPrice = yöneticinin fiyatı; satış satırı bedelsiz
+  // görür ("maliyet eksik" sayılmaz). Yalnızca sunucu yazar (server/orders/transitions.js → mergePrices).
+  factoryFree Boolean @default(false)
   // Katalogdaki cam (açıklama katalogla eşleştiyse) ve teklif anındaki kopyası
   glassProductId String?
   descriptionRo  String?  // camın Romence adı — Romence ekranda açıklama yerine gösterilir
@@ -1898,6 +1902,7 @@ model LoadingConfirmationItem {
   boyMm          Int?
   weightKgM2     Decimal? @db.Decimal(6, 2)
   free           Boolean  @default(false) // müşteriye bedelsiz (maliyeti yine sayılır)
+  factoryFree    Boolean  @default(false) // OfferLine.factoryFree kopyası (4.3.1): fabrikadan bedelsiz, müşteriye ücretli — maliyet 0 eksik sayılmaz
   // FİİLEN onaylanan miktar: kısmi yüklemede teklif satırının adedinden az olabilir (kalan kısım NOT_LOADED kaydıdır)
   quantity       Int
   pieceBase      Int      @default(0) // OfferLine.pieceBase kopyası (karar 114): ayrılmış camın kalemdeki sırası — m² aynı kuralla hesaplanır

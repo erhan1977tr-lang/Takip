@@ -141,7 +141,7 @@ test('yapı: sandık sahipliği sunucuda; geri alma tek işlemde (gönderen, dur
   const act = src('app/(panel)/siparisler/[id]/actions.ts');
   assert.match(act, /act\(user, id, 'withdraw_offer', \{ expectedVersion: expectedVersion\(formData\) \}\)/);
   // Satışın gördüğü teklif: yöneticinin sandık bedeli satışa hiç gitmez (değişmedi)
-  assert.match(src('lib/orders.ts'), /o\.lines\.filter\(\(l\) => !l\.crateFee\)\.map\(\(l\) => \(\{ \.\.\.l, offerPrice: null \}\)\)/);
+  assert.match(src('lib/orders.ts'), /o\.lines\.filter\(\(l\) => !l\.crateFee\)\.map\(\(l\) => \(\{ \.\.\.l, offerPrice: null[,\s}]/);
   // ↑ / ↓: düzenlenebilir ve salt okunur teklif tablosu aynı bileşen, aynı hedef
   assert.match(page, /<div className="table-wrap offer-wrap" id="offer-table">/);
   assert.match(page, /<TableJump targetId="offer-table" up=\{t\('offer\.import\.jumpTop'\)\} down=\{t\('offer\.import\.jumpBottom'\)\} \/>/);

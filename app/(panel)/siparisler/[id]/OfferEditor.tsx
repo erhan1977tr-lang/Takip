@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { Dict } from '@/lib/i18n';
 import { formatOfferProblems } from '@/server/i18n/format.js';
 import { interpolate } from '@/server/i18n/interpolate.js';
-import { applyLinePrice, assignPieceBases, atOfferPrice, offerLineTotals, offerProblems, offerTotals, pieceAreaFromDims, splitOnePiece } from '@/server/orders/rules.js';
+import { applyLinePrice, assignPieceBases, atOfferPrice, offerLineTotals, offerProblems, offerTotals, pieceAreaFromDims, priceEntered, splitOnePiece } from '@/server/orders/rules.js';
 import { TableJump } from '@/components/TableJump';
 import { saveOfferAction } from './actions';
 import { ExcelImport } from './ExcelImport';
@@ -25,6 +25,9 @@ type Line = { key: number; id: string; from?: string; /** ayrılmış cam grubu 
 export type EditorPricing = { name: string; glass: Record<string, number>; holePrice: number | null; cncPrice: number | null };
 
 let seq = 1000;
+/** Müşteri tarafındaki satır (karar 334): bedelsiz satıra yönetici fiyat (> 0) yazdıysa satır müşteriye ücretlidir. */
+const customerSide = <L extends { free: boolean; offerPrice: string }>(l: L): L =>
+  l.free && Number(String(l.offerPrice ?? '').replace(',', '.')) > 0 ? { ...l, free: false } : l;
 const blankGlass = (): Line => ({ key: seq++, id: '', description: '', poz: '', enMm: '', boyMm: '', adet: '1', unit: 'm2', unitPrice: '', kind: 'CAM', free: false, listPrice: '', offerPrice: '', pieceM2: '', shaped: false });
 /** Ölçüden bir camın m²'si (fabrikanın kuralı: en × boy, 3 ondalık) — '' ölçü eksikse */
 const autoPiece = (en: string, boy: string) => { const a = pieceAreaFromDims(en, boy); return a > 0 ? a.toFixed(3) : ''; };
@@ -90,10 +93,12 @@ export function OfferEditor(props: {
   // Ayrılmış camların kalemdeki sırası (pieceBase): hesap sunucudakiyle aynı işlevle yapılır — ayırma toplamı değiştirmez
   const calc = useMemo(() => assignPieceBases(lines), [lines]);
   const totals = useMemo(() => offerTotals(calc), [calc]);
-  const offerTot = useMemo(() => offerTotals(atOfferPrice(calc)), [calc]);
+  // Bedelsiz satırda yönetici müşteri fiyatı girebilir (karar 334): fiyat > 0 ise satır müşteriye ücretlidir
+  const offerTot = useMemo(() => offerTotals(atOfferPrice(calc.map(customerSide))), [calc]);
   const problems = useMemo(() => {
     const used = lines.filter((l) => l.kind !== 'CAM' || l.description || l.enMm || l.boyMm || l.unitPrice || l.offerPrice);
-    return offerProblems(adminMode ? atOfferPrice(used) : used);
+    // Müşteri fiyatında 0 geçerlidir (yönetici müşteriye 0 / bedelsiz satabilir — karar 334); boş fiyat eksiktir
+    return adminMode ? offerProblems(atOfferPrice(used.map(customerSide)), { zeroPriceOk: true }) : offerProblems(used);
   }, [lines, adminMode]);
   const problemTexts = useMemo(
     () => formatOfferProblems(problems, { offerProblems: props.problemsMsg, lineKind }),
@@ -277,7 +282,9 @@ export function OfferEditor(props: {
           <tbody>
             {lines.map((l, idx) => {
               const cl = calc[idx] ?? l;
-              const tot = offerLineTotals(adminMode ? { ...cl, unitPrice: l.offerPrice } : cl);
+              const tot = offerLineTotals(adminMode ? { ...customerSide(cl), unitPrice: l.offerPrice } : cl);
+              // Yönetici: bedelsiz satırda müşteri fiyatı 0 gelir, değiştirilebilir; fiyat girilince müşteriye ücretlidir (karar 334)
+              const paidFree = adminMode && l.free && !customerSide(l).free;
               const sub = l.kind !== 'CAM';
               // Sandık parası satırı (yöneticinin ya da satışın — karar 214): bağımsız, numaralı kalem; ölçüsüz, adetle fiyatlanır.
               // Satışın sandık parasının adı sabittir (iki dildeki adı sunucu yazar)
@@ -288,7 +295,8 @@ export function OfferEditor(props: {
               if (!sub) glassNo += 1;
               const kind = kindName(l.kind);
               const shownPrice = adminMode ? l.offerPrice : l.unitPrice;
-              const missing = !l.free && !(Number(shownPrice.replace(',', '.')) > 0) && (sub || !!(l.description || l.enMm || l.boyMm));
+              const priced = adminMode ? priceEntered(shownPrice) : Number(shownPrice.replace(',', '.')) > 0;
+              const missing = !l.free && !priced && (sub || !!(l.description || l.enMm || l.boyMm));
               return (
                 <tr key={l.key} className={sub ? 'sub-line' : 'glass-line'} data-sales-crate={sc ? '' : undefined}>
                   <td className="c-no muted">{sub ? '' : glassNo}
@@ -322,14 +330,15 @@ export function OfferEditor(props: {
                           <option value="shaped">{m.editor.shapeShaped}</option>
                         </select>
                       )}
-                      {l.free && <span className="badge badge-ok">{m.free}</span>}
+                      {l.free && !paidFree && <span className="badge badge-ok">{m.free}</span>}
+                      {paidFree && <span className="badge badge-info" data-factory-free>{m.factoryFree}</span>}
                       {l.crate && <span className="badge badge-info" data-crate-fee>{m.editor.crateBadge}</span>}
                       {/* Yönetici satışın sandık parasını rozetle ayırır (satış görür); satışın ekranında rozet yok — yöneticinin sandık satırının düzeni */}
                       {sc && adminMode && <span className="badge badge-info" data-sales-crate-badge>{m.editor.salesCrateAdminBadge}</span>}
                       {!sub && !crateRow && <button type="button" className="btn btn-link" onClick={() => addSub(l.key, 'CNC')}>+{lineKind.CNC}</button>}
                       {!sub && !crateRow && <button type="button" className="btn btn-link" onClick={() => addSub(l.key, 'DELIK')}>+{lineKind.DELIK}</button>}
                       {owns && <button type="button" className="btn btn-link" title={m.editor.copyPieceTitle} onClick={() => copyPiece(l.key)}>{m.editor.copyPiece}</button>}
-                      <button type="button" className="btn btn-link" onClick={() => set(l.key, { free: !l.free })}>{l.free ? m.editor.makePaid : m.editor.makeFree}</button>
+                      <button type="button" className="btn btn-link" onClick={() => set(l.key, adminMode && !l.free ? { free: true, offerPrice: '0' } : { free: !l.free })}>{l.free ? m.editor.makePaid : m.editor.makeFree}</button>
                     </div>
                   </td>
                   <td className="c-poz"><input name="l_poz" value={l.poz} onChange={(e) => set(l.key, { poz: e.target.value })} aria-label={m.cols.poz} /></td>
@@ -384,10 +393,10 @@ export function OfferEditor(props: {
                   </td>
                   {adminMode && (
                     <td className="c-price">
-                      <input name="l_oprice" inputMode="decimal" value={l.free ? '' : l.offerPrice} disabled={l.free} className={missing ? 'input-missing' : undefined}
+                      {/* Bedelsiz satırda da açık: müşteri fiyatı 0 gelir, yönetici gerekirse kendi satış fiyatını yazar (karar 334) */}
+                      <input name="l_oprice" inputMode="decimal" value={l.offerPrice} className={missing ? 'input-missing' : undefined}
                         onChange={(e) => setPrice(l, 'offerPrice', e.target.value)}
                         aria-label={sub ? interpolate(m.editor.subOfferPriceAria, { kind }) : sc ? m.editor.salesCrateOfferPriceAria : m.cols.offerPrice} />
-                      {l.free && <input type="hidden" name="l_oprice" value="0" />}
                     </td>
                   )}
                   <td className="num c-amount">{fmt(tot.amount)}</td>
