@@ -74,6 +74,8 @@ export function snapshotLine(order, offer, l, { quantity = l.adet, status = 'LOA
     kind: l.kind ?? 'CAM', unit: l.unit ?? 'm2', description: l.description ?? '', descriptionRo: l.descriptionRo ?? null,
     glassProductId: l.glassProductId ?? null, enMm: l.enMm ?? null, boyMm: l.boyMm ?? null,
     weightKgM2: l.weightKgM2 == null ? null : Number(l.weightKgM2), free: !!l.free,
+    // Fabrikadan bedelsiz, müşteriye ücretli (karar 334): maliyet 0 "maliyet eksik" sayılmaz (rules.js → missingCost)
+    factoryFree: !l.free && !!l.factoryFree,
     // Ayrılmış cam (karar 114): satırın kalemdeki sırası kopyalanır — m² teklifteki kuralla (kalemin toplamından) hesaplanır
     quantity: qty, pieceBase: glass ? int(l.pieceBase) : 0,
     // Bir camın kayıtlı m²'si (karar 261): onay kaleminde de m² teklifteki kuralla (3 ondalık) hesaplanır
@@ -98,7 +100,7 @@ export function snapshotOfItem(it, { quantity, status = 'LOADED', reason = null,
   const line = {
     id: it.offerLineId ?? null, sortOrder: it.sortOrder, kind: it.kind, unit: it.unit, description: it.description, descriptionRo: it.descriptionRo ?? null,
     glassProductId: it.glassProductId ?? null, enMm: it.enMm ?? null, boyMm: it.boyMm ?? null, weightKgM2: it.weightKgM2 == null ? null : Number(it.weightKgM2),
-    free: !!it.free, adet: quantity, unitPrice: Number(it.unitCost), offerPrice: it.unitSale == null ? null : Number(it.unitSale),
+    free: !!it.free, factoryFree: !!it.factoryFree, adet: quantity, unitPrice: Number(it.unitCost), offerPrice: it.unitSale == null ? null : Number(it.unitSale),
     pieceBase: it.pieceBase ?? 0, pieceM2: it.pieceM2 ?? null,
   };
   // offerAmount dolu: müşteri fiyatı kalemdeki unitSale'dir (eski teklif kuralı kalemde zaten uygulanmıştır)
@@ -152,7 +154,7 @@ function groupByOrder(items) {
 /** Onay kalemi → hesap kurallarının beklediği teklif satırı biçimi (glassTotals, orderLoad) */
 export const itemAsLine = (it) => ({
   id: it.offerLineId ?? it.id, description: it.description, descriptionRo: it.descriptionRo, enMm: it.enMm, boyMm: it.boyMm,
-  adet: it.quantity, unit: it.unit, kind: it.kind, free: it.free, sortOrder: it.sortOrder,
+  adet: it.quantity, unit: it.unit, kind: it.kind, free: it.free, factoryFree: !!it.factoryFree, sortOrder: it.sortOrder,
   unitPrice: Number(it.unitCost), offerPrice: it.unitSale == null ? null : Number(it.unitSale),
   weightKgM2: it.weightKgM2 == null ? null : Number(it.weightKgM2), pieceBase: it.pieceBase ?? 0, pieceM2: it.pieceM2 ?? null,
 });

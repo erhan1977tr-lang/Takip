@@ -235,7 +235,7 @@ function decidableDrawing(h) {
 // ve kopyalara satırla birlikte taşınır; fiyat, ölçü ve adet kuralına dokunmaz
 const LINE_FIELDS = ['description', 'descriptionRo', 'poz', 'enMm', 'boyMm', 'adet', 'unit', 'unitPrice', 'kind', 'free', 'glassProductId', 'weightKgM2', 'listPrice', 'offerPrice', 'compensationId', 'splitGroup', 'pieceM2'];
 // importId / sourceRow: fabrika PDF'inden aktarılan satırın kaynağı (karar 255) — tarayıcıdan gelmez; kayıtlı satırdan taşınır (mergePrices)
-export const lineData = (l, i) => ({ ...Object.fromEntries(LINE_FIELDS.map((k) => [k, l[k] ?? null])), adet: l.adet ?? 1, unit: l.unit ?? 'm2', kind: l.kind ?? 'CAM', free: !!l.free, crateFee: !!l.crateFee, shaped: (l.kind ?? 'CAM') === 'CAM' && !!l.shaped, unitPrice: l.unitPrice ?? 0, pieceBase: l.pieceBase ?? 0, importId: l.importId ?? null, sourceRow: l.sourceRow ?? null, sortOrder: i });
+export const lineData = (l, i) => ({ ...Object.fromEntries(LINE_FIELDS.map((k) => [k, l[k] ?? null])), adet: l.adet ?? 1, unit: l.unit ?? 'm2', kind: l.kind ?? 'CAM', free: !!l.free, factoryFree: !l.free && !!l.factoryFree, crateFee: !!l.crateFee, shaped: (l.kind ?? 'CAM') === 'CAM' && !!l.shaped, unitPrice: l.unitPrice ?? 0, pieceBase: l.pieceBase ?? 0, importId: l.importId ?? null, sourceRow: l.sourceRow ?? null, sortOrder: i });
 const priceNum = (v) => (v == null || v === '' ? null : Number(v));
 
 /**
@@ -250,7 +250,7 @@ const priceNum = (v) => (v == null || v === '' ? null : Number(v));
  * @param {object[]} lines  completeLines() sonucu; satırın `id`'si varsa mevcut satırdır
  * @param {object[]} existing  mevcut satırlar (id → satır)
  */
-function mergePrices(lines, existing, admin) {
+export function mergePrices(lines, existing, admin) {
   const byId = new Map(existing.map((l) => [l.id, l]));
   const sameGlass = (a, b) => (a.kind ?? 'CAM') === 'CAM' && (b.kind ?? 'CAM') === 'CAM' && String(a.description) === String(b.description)
     && (a.unit ?? 'm2') === (b.unit ?? 'm2') && Number(a.enMm ?? 0) === Number(b.enMm ?? 0) && Number(a.boyMm ?? 0) === Number(b.boyMm ?? 0);
@@ -267,10 +267,28 @@ function mergePrices(lines, existing, admin) {
     // Yöneticinin sandık bedeli (karar 257): fabrika maliyeti kuralla 0 EUR — kayda gerçekten 0 yazılır (yeni satırda,
     // kayıtta ve teklifin yeni sürümünde); "maliyet eksik" sayılmaz (rules.js → missingCost). Müşteri fiyatı ayrı girilir.
     const crateCost = admin && l.crateFee;
+    const offerPrice = admin && l.offerPrice !== undefined ? priceNum(l.offerPrice) : old ? priceNum(old.offerPrice) : null;
+    // Fabrikadan bedelsiz camda müşteri fiyatı (4.3.1, karar 334). Satış satırı bedelsiz işaretlediyse (maliyet 0) yönetici
+    // ekranında müşteri fiyatı kendiliğinden 0 gelir ve değiştirilebilir:
+    //  - yönetici 0 bırakır → satır bedelsiz kalır (free);
+    //  - yönetici fiyat girer → müşteriye ücretli: free = false, factoryFree = true (maliyet 0 kalır, "maliyet eksik"
+    //    sayılmaz; satış satırı yine bedelsiz görür — lib/orders.ts → offerPrices).
+    // Maliyeti olan bedelsiz satır (ör. bedelsiz telafi — karar 108) ya da yöneticinin yeni satırı fiyat girilince olağan
+    // ücretli satır olur (maliyet korunur). Satışın kaydı yöneticinin kararını korur: satış satırı bedelsiz bıraktıkça
+    // (formunda bedelsiz görünür) factoryFree durur; satış "ücretli yap" derse işaret kalkar.
+    const wasFactoryFree = !!old && (old.free || old.factoryFree) && !(Number(old.unitPrice ?? 0) > 0);
+    let free = !!l.free;
+    let factoryFree = false;
+    if (admin && free && offerPrice != null && offerPrice > 0) { free = false; factoryFree = wasFactoryFree; }
+    // Yönetici fabrikanın bedelsiz kararını değiştiremez: bedelsiz camı "ücretli yap" derse de maliyet 0 kalır (factoryFree)
+    else if (admin && !free && wasFactoryFree) factoryFree = true;
+    else if (!admin && free && old?.factoryFree) { free = false; factoryFree = true; }
     return {
       ...l,
-      unitPrice: crateCost ? 0 : admin ? (old ? old.unitPrice : (l.listPrice ?? 0)) : keepCost ? old.unitPrice : l.unitPrice,
-      offerPrice: admin && l.offerPrice !== undefined ? priceNum(l.offerPrice) : old ? priceNum(old.offerPrice) : null,
+      free,
+      factoryFree,
+      unitPrice: crateCost || factoryFree ? 0 : admin ? (old ? old.unitPrice : (l.listPrice ?? 0)) : keepCost ? old.unitPrice : l.unitPrice,
+      offerPrice: admin && free ? 0 : offerPrice,
       compensationId: old?.compensationId ?? null,
       // Fabrika PDF'i kaynağı (karar 255): kayıtlı satırdan (ya da ayrılan camın kaynağından) taşınır; formdan gelen yok sayılır
       importId: old?.importId ?? null,
@@ -318,7 +336,8 @@ export function amounts(lines) {
 
 /** Müşteriye gidecek teklifte müşteri fiyatı eksik satır olmamalı. */
 function requireOfferPrices(lines) {
-  const p = offerProblems(atOfferPrice(lines));
+  // Müşteri fiyatı 0 geçerlidir (yönetici müşteriye 0 / bedelsiz satabilir — 4.3.1, karar 334); boş fiyat eksiktir
+  const p = offerProblems(atOfferPrice(lines), { zeroPriceOk: true });
   if (p.length) throw new WorkflowError('OFFER_PRICE_MISSING', { problems: p });
 }
 
@@ -329,7 +348,7 @@ function requireOfferPrices(lines) {
  */
 function requireSalesPrices(lines) {
   // Yöneticinin sandık bedeli satırı (Paket 4) satışın tablosunda yoktur: satış fiyatı aranmaz
-  const p = offerProblems(lines.filter((l) => !l.crateFee).map((l) => ({ ...l, unitPrice: l.unitPrice == null ? '' : String(l.unitPrice) })))
+  const p = offerProblems(lines.filter((l) => !l.crateFee).map((l) => ({ ...l, free: !!l.free || !!l.factoryFree, unitPrice: l.unitPrice == null ? '' : String(l.unitPrice) })))
     .filter((x) => x.code === 'missing_prices');
   if (p.length) throw new WorkflowError('SALES_PRICE_MISSING', { problems: p });
 }

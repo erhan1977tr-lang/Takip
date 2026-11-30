@@ -2,6 +2,7 @@
 // İstemci bileşenine bu ad alanı (m.offer) prop olarak gider.
 export default {
   free: 'bedelsiz',
+  factoryFree: 'fabrikadan bedelsiz',
   // Şekilli cam (karar 262): teklif tablosunda, PDF ve Excel çıktılarında cam adının yanında
   shaped: 'Şekilli',
   // Bedelsiz telafi (karar 231): fiziksel üretilir / yüklenir, faturalanmaz

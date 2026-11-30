@@ -40,7 +40,7 @@ function priceView(user: CurrentUser): PriceView {
   if (userCan(user, 'OFFER_SEND')) return 'admin';
   return userCan(user, 'PRICE_FINAL_VIEW') ? 'customer' : 'sales';
 }
-type OfferLike = { amount: unknown; offerAmount?: unknown; lines?: { unitPrice: unknown; offerPrice?: unknown; listPrice?: unknown; crateFee?: boolean }[] };
+type OfferLike = { amount: unknown; offerAmount?: unknown; lines?: { unitPrice: unknown; offerPrice?: unknown; listPrice?: unknown; crateFee?: boolean; free?: boolean; factoryFree?: boolean }[] };
 /**
  * Teklif fiyatlarını role göre temizler. Müşteri/denetimci için "fiyat" müşteri fiyatıdır (satırda unitPrice ve
  * teklifte amount alanına yazılır; satış fiyatı hiç gitmez). Satış müşteri fiyatını hiç almaz.
@@ -53,7 +53,9 @@ type OfferLike = { amount: unknown; offerAmount?: unknown; lines?: { unitPrice: 
 function offerPrices<O extends OfferLike>(view: PriceView, o: O): O {
   if (view === 'admin') return o;
   if (view === 'sales') {
-    return { ...o, offerAmount: null, ...(o.lines ? { lines: o.lines.filter((l) => !l.crateFee).map((l) => ({ ...l, offerPrice: null })) } : {}) } as O;
+    // Fabrikadan bedelsiz, müşteriye ücretli satır (4.3.1, karar 334): satış satırı kendi işaretlediği gibi bedelsiz görür
+    // (müşteri fiyatı satışa hiç gitmez; işaretin kendisi de gitmez)
+    return { ...o, offerAmount: null, ...(o.lines ? { lines: o.lines.filter((l) => !l.crateFee).map((l) => ({ ...l, offerPrice: null, ...(l.factoryFree ? { free: true, factoryFree: false } : {}) })) } : {}) } as O;
   }
   const legacy = o.offerAmount == null;
   return {
@@ -62,7 +64,8 @@ function offerPrices<O extends OfferLike>(view: PriceView, o: O): O {
     offerAmount: null,
     // Bedelsiz satır her zaman 0; fiyatı girilmemiş satır: güncel teklifte 0 (eski davranış), eski teklifte boş
     // Fabrika PDF'i kaynağı (karar 255) yalnızca teklif hazırlayanlara: müşteri ve denetimci satırın kaynağını almaz
-    ...(o.lines ? { lines: o.lines.map((l) => ({ ...l, unitPrice: l.offerPrice ?? (legacy ? null : ZERO), offerPrice: null, listPrice: null, ...('importId' in l ? { importId: null, sourceRow: null } : {}) })) } : {}),
+    // Fabrikadan bedelsiz işareti (karar 334) fabrikanın maliyet bilgisidir: müşteri ve denetimci almaz
+    ...(o.lines ? { lines: o.lines.map((l) => ({ ...l, unitPrice: l.offerPrice ?? (legacy ? null : ZERO), offerPrice: null, listPrice: null, ...('importId' in l ? { importId: null, sourceRow: null } : {}), ...('factoryFree' in l ? { factoryFree: false } : {}) })) } : {}),
   } as O;
 }
 

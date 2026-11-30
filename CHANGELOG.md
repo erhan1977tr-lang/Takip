@@ -4,6 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.3.1 — 30.11.2026 — Bedelsiz camda yöneticinin müşteri fiyatı; müşteri fiyatı 0 olabilir (karar 334)
+- **Fabrikadan bedelsiz gelen cam:** satışın bedelsiz işaretlediği satırda yöneticinin teklif tablosunda müşteri fiyatı **kendiliğinden 0** gelir ve kutu açıktır. Yönetici 0 bırakırsa satır müşteriye bedelsiz gider; gerekirse **kendi müşteri satış fiyatını** yazar — satır müşteriye ücretli olur, fabrika maliyeti 0 kalır ("fabrikadan bedelsiz" rozeti, yalnızca yönetici görür). Bu satır "maliyet eksik" uyarısına girmez (tedarikçi sayfası, yükleme onayı). Satış satırı kendi işaretlediği gibi bedelsiz görür; müşteri ve denetimci işareti hiç almaz.
+- **Müşteri fiyatı 0 kabul edilir:** yönetici ücretli bir satırda da müşteri fiyatını 0 girip müşteriye gönderebilir (eskiden "fiyat boş" diye engelleniyordu). Yalnızca boş fiyat eksik sayılır. Satışın fiyatı (fabrika fiyatı) için kural değişmedi: 0 kabul edilmez, satır bedelsiz işaretlenir.
+- Müşteri fiyat tablosundan doldurma bedelsiz satıra fiyat yazmaz (0).
+- Veritabanı: `OfferLine.factoryFree`, `LoadingConfirmationItem.factoryFree` (migration `20261130120000_factory_free`, varsayılan false — eski kayıtlar değişmez).
+
 ## 4.3.0 — 27.11.2026 — Müşteri paneli: "Fiyat listem" (karar 333)
 - Müşteri panelinin sol menüsüne **"Fiyat listem"** (RO: "Lista mea de prețuri") eklendi: firmanın KENDİ müşteri fiyat tablosu (Yönetici → Müşteri Fiyatları'nda firmaya bağlı tablo), salt okunur.
 - Yalnızca fiyatı dolu (> 0) ve katalogda aktif cam kombinasyonları listelenir; cam adı seçili dilde (TR / RO), fiyat m² başına, KDV hariç; cam adına göre arama. Delik / CNC fiyatları, tablo adı ve cam sayısı gösterilmez.

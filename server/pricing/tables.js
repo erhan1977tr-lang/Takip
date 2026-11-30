@@ -436,6 +436,8 @@ export function prefillOfferPrices(lines, pricing) {
   if (!pricing) return lines;
   return lines.map((l) => {
     if (l.offerPrice != null && l.offerPrice !== '') return l;
+    // Bedelsiz satır (fabrika bedelsiz verdi): müşteri fiyatı kendiliğinden 0 — yönetici değiştirebilir (4.3.1, karar 334)
+    if (l.free) return { ...l, offerPrice: 0 };
     const p = tablePrice(pricing, l.kind, l.glassProductId ?? null);
     return p == null ? l : { ...l, offerPrice: p };
   });

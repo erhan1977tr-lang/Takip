@@ -481,7 +481,7 @@ async function writeSentVersion(tx, { order, prev, lines, actor, now }) {
  */
 async function addSentVersion(tx, { dest, lines, compensationId, actor, now }) {
   const prev = dest.offers[0];
-  if (offerProblems(atOfferPrice(lines)).some((p) => p.code === 'missing_prices')) return fail('PRICE_REQUIRED');
+  if (offerProblems(atOfferPrice(lines), { zeroPriceOk: true }).some((p) => p.code === 'missing_prices')) return fail('PRICE_REQUIRED');
   const offerId = await writeSentVersion(tx, { order: dest, prev, lines: [...prev.lines, ...lines.map((l) => ({ ...l, compensationId }))], actor, now });
   return { ok: true, offerId };
 }

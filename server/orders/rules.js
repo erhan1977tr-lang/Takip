@@ -283,6 +283,12 @@ export const EVENTS = {
 };
 
 // ---------- teklif hesabı ----------
+/** Fiyat girilmiş mi (0 dahil): boş, sayı olmayan ya da eksi değer girilmemiş sayılır (müşteri fiyatı — karar 334). */
+export function priceEntered(v) {
+  if (v == null || String(v).trim() === '') return false;
+  const n = Number(String(v).trim().replace(',', '.'));
+  return Number.isFinite(n) && n >= 0;
+}
 function num(v) {
   const n = Number(String(v ?? '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
@@ -322,9 +328,10 @@ export const isSalesCrate = (l) => !l.crateFee && isCrateLine(l);
  * > 0) ama maliyeti 0 / boş satır. Sandık parası satırı bu uyarıya GİRMEZ: yöneticinin sandık bedelinin fabrika maliyeti
  * kuralla 0 EUR'dur (kayıtta 0 yazılır — server/orders/transitions.js → mergePrices); satışın sandık ücretinin fiyatını satış
  * girer. Onay kalemlerinde işaret (crateFee) yoktur; sandık satırı adı ve adetli birimiyle tanınır (isCrateLine).
- * @param {{ free?: boolean | null, crateFee?: boolean | null, kind?: string | null, unit?: string | null, description?: unknown, offerPrice?: unknown, unitPrice?: unknown }} l
+ * Fabrikadan bedelsiz, müşteriye ücretli satır (factoryFree — 4.3.1, karar 334) da girmez: maliyeti fabrikanın kararıyla 0'dır.
+ * @param {{ free?: boolean | null, factoryFree?: boolean | null, crateFee?: boolean | null, kind?: string | null, unit?: string | null, description?: unknown, offerPrice?: unknown, unitPrice?: unknown }} l
  */
-export const missingCost = (l) => !l.free && !l.crateFee && !isCrateLine(l) && num(l.offerPrice) > 0 && !(num(l.unitPrice) > 0);
+export const missingCost = (l) => !l.free && !l.factoryFree && !l.crateFee && !isCrateLine(l) && num(l.offerPrice) > 0 && !(num(l.unitPrice) > 0);
 
 /** Teklif satırı türleri (metni: status.lineKind.<tür>). */
 export const LINE_KINDS = ['CAM', 'CNC', 'DELIK'];
@@ -513,10 +520,13 @@ export const atOfferPrice = (lines) => lines.map((l) => ({ ...l, unitPrice: l.of
  * (ops_multi_glass — karar 113: CNC / delik tek bir cama aittir).
  * Metne çevirmek için: server/i18n/format.js → formatOfferProblems.
  * Satır: {n: cam satırı sırası, kind: 'CAM' | 'CNC' | 'DELIK'}.
+ * Müşteri fiyatı (yönetici — 4.3.1, karar 334): `zeroPriceOk` ile 0 GEÇERLİ fiyattır (yönetici müşteriye 0 / bedelsiz
+ * satabilir); yalnızca boş fiyat eksiktir. Satış fiyatında (varsayılan) 0 kabul edilmez — mevcut kural.
  * @param {{kind?: string, description?: string, enMm?: any, boyMm?: any, unit?: string, unitPrice?: any, free?: boolean}[]} lines
+ * @param {{ zeroPriceOk?: boolean }} [opts]
  * @returns {({code: 'no_lines'} | {code: 'sub_without_glass', kind: string} | {code: 'missing_dims', row: {n: number, kind: string}} | {code: 'missing_prices', rows: {n: number, kind: string}[]})[]}
  */
-export function offerProblems(lines) {
+export function offerProblems(lines, { zeroPriceOk = false } = {}) {
   if (lines.length === 0) return [{ code: 'no_lines' }];
   /** @type {any[]} */
   const p = [];
@@ -532,7 +542,7 @@ export function offerProblems(lines) {
     if (sub && !seenGlass) p.push({ code: 'sub_without_glass', kind: String(l.kind) });
     if (!sub && l.unit !== 'adet' && (!num(l.enMm) || !num(l.boyMm))) p.push({ code: 'missing_dims', row });
     // Fiyatı eksik satır: camda/üründe açıklaması da yazılır (hangi ürün olduğu görünsün)
-    if (!l.free && !(num(l.unitPrice) > 0)) noPrice.push(!sub && l.description ? { ...row, desc: String(l.description).slice(0, 60) } : row);
+    if (!l.free && !(zeroPriceOk ? priceEntered(l.unitPrice) : num(l.unitPrice) > 0)) noPrice.push(!sub && l.description ? { ...row, desc: String(l.description).slice(0, 60) } : row);
   }
   if (noPrice.length) p.push({ code: 'missing_prices', rows: noPrice });
   if (shared.length) p.push({ code: 'ops_multi_glass', rows: shared });
