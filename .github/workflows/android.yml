@@ -1,0 +1,98 @@
+name: Android
+
+# TAKİP Android uygulaması (TWA, karar 335): kabuk yalnızca https://takip.gkh.ro adresini açar. Web sürümleri uygulamaya
+# Play'e yükleme yapmadan ulaşır; bu iş akışı yalnızca KABUK (simge, ad, paket) değiştiğinde yeni bir Play paketi üretir.
+# İmza anahtarı depoda değildir: GitHub sırlarından geçici dosyaya yazılır, iş bitince silinir. Sır yoksa yalnızca
+# imzasız derleme denetlenir.
+on:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Gradle sarmalayıcısını doğrula
+        run: |
+          set -euo pipefail
+          want="$(curl -fsSL https://services.gradle.org/distributions/gradle-8.14.3-wrapper.jar.sha256)"
+          have="$(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d' ' -f1)"
+          [ "$want" = "$have" ] || { echo "::error::gradle-wrapper.jar Gradle'ın yayımladığı dosya değil"; exit 1; }
+
+      - name: Java 17 ve Android SDK
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" --install "platforms;android-36" "build-tools;35.0.0" > /dev/null
+
+      - name: İmza anahtarı (GitHub sırları)
+        id: key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KS_B64:-}" ]; then
+            echo "::notice::ANDROID_KEYSTORE_BASE64 sırrı yok: yalnızca imzasız derleme denetlenecek"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/takip-upload.jks"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Derle (imzasız denetim)
+        if: steps.key.outputs.signed != 'true'
+        run: ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease
+
+      - name: Derle ve imzala (AAB + APK)
+        if: steps.key.outputs.signed == 'true'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/takip-upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i 'SHA-256' || true
+          mkdir -p ../android-out
+          cp app/build/outputs/bundle/release/app-release.aab "../android-out/takip-${ANDROID_VERSION_NAME}.aab"
+          cp app/build/outputs/apk/release/app-release.apk "../android-out/takip-${ANDROID_VERSION_NAME}.apk"
+          echo "::notice::Play paketi hazır: takip-${ANDROID_VERSION_NAME}.aab (versionCode ${ANDROID_VERSION_CODE})"
+
+      - name: Anahtar dosyasını sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/takip-upload.jks"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.key.outputs.signed == 'true'
+        with:
+          name: takip-android-${{ github.run_number }}
+          path: android-out/
+          retention-days: 14
+          if-no-files-found: error

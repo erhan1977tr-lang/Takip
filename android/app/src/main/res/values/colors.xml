@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app/manifest.ts ile aynı: beyaz tema ve arka plan -->
+    <color name="themeColor">#FFFFFF</color>
+    <color name="backgroundColor">#FFFFFF</color>
+    <color name="iconBackground">#FFFFFF</color>
+</resources>
