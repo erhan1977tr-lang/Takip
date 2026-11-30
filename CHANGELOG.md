@@ -9,6 +9,7 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 - Proje `android/` klasöründe; imzalı Play paketi (AAB) ve deneme APK'sı GitHub Actions'ta derlenir (`.github/workflows/android.yml`, yalnızca `android/**` değişince veya elle). İmza anahtarı depoda değildir: GitHub sırlarından geçici dosyaya yazılır, iş bitince silinir.
 - Site `/.well-known/assetlinks.json` adresinden uygulamanın imza parmak izlerini yayımlar (Android'in "bu uygulama bu sitenin" doğrulaması). Play uygulama imzalama anahtarının parmak izi Play Console'da uygulama oluşturulunca eklenecek.
 - Bildirimler: telefon bildirimleri (4.2.33) uygulamada da çalışır; uygulama bildirim iznini Android'in kendi izin penceresiyle ister.
+- Uygulama Android 7.0 ve üzerinde çalışır (minSdk 24 — Google Play otomatik koruması bunu şart koşuyor).
 - Sitenin işleyişinde başka bir değişiklik yok.
 
 ## 4.3.1 — 30.11.2026 — Bedelsiz camda yöneticinin müşteri fiyatı; müşteri fiyatı 0 olabilir (karar 334)
