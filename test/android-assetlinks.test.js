@@ -7,6 +7,7 @@ import { ANDROID_PACKAGE, ANDROID_CERT_FINGERPRINTS, assetLinks, isFingerprint }
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const UPLOAD = '90:A9:45:79:F6:DB:1F:80:4E:25:9C:40:8E:94:C1:4A:45:0F:EB:56:7B:41:EA:0D:77:70:48:F7:38:EB:87:1E';
+const PLAY_SIGNING = 'E9:A5:1B:36:61:18:BE:9B:1E:C5:E5:2D:D9:BB:41:3B:1C:DD:FD:C0:75:D3:44:43:13:F1:5E:95:55:F9:BE:FC';
 
 test('assetlinks.json: paket adı + parmak izleri, Android\'in beklediği biçimde', () => {
   const doc = assetLinks();
@@ -15,6 +16,7 @@ test('assetlinks.json: paket adı + parmak izleri, Android\'in beklediği biçim
   assert.equal(doc[0].target.namespace, 'android_app');
   assert.equal(doc[0].target.package_name, 'ro.gkh.takip');
   assert.ok(doc[0].target.sha256_cert_fingerprints.includes(UPLOAD), 'yükleme anahtarı listede');
+  assert.ok(doc[0].target.sha256_cert_fingerprints.includes(PLAY_SIGNING), 'Play uygulama imzalama anahtarı listede');
   for (const fp of ANDROID_CERT_FINGERPRINTS) assert.ok(isFingerprint(fp), fp);
 });
 
