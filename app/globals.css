@@ -734,6 +734,16 @@ input.input-changed { background: var(--primary-soft); border-color: #6f9ad8; }
 }
 /* Telefon (4.2.31): demo rozeti (yalnızca demo ortamı) en dar ekranda üst çubuğu taşırıp sayfayı küçültmesin */
 @media (max-width: 420px) { .topbar-right .badge-warn { display: none; } }
+/* Telefon (4.3.2): logo + zil + dil + çıkış ile aynı satırda ad okunmuyordu. Dar ekranda üst çubuk iki satır olur:
+   üstte logo ve araçlar, altta tam genişlikte kullanıcı adı (avatar + ad + rol/firma). */
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+  .topbar-right { order: 1; margin-left: auto; }
+  .topbar > .who { order: 2; flex: 1 0 100%; gap: 10px; padding-top: 6px; border-top: 1px solid var(--divider); }
+  .who .avatar { width: 30px; height: 30px; }
+  /* Menü oku üst çubuğun altındaki menü şeridinin başında kalsın (üst çubuk iki satır oldu) */
+  .sidebar-edge { top: 112px !important; }
+}
 
 /* teklif görünümü: uzun (Romence) sütun başlıkları iki satıra inebilir, açıklama sütunu fazla daralmaz */
 #teklif th { white-space: normal; }

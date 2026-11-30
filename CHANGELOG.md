@@ -4,6 +4,10 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.4.2 — 30.11.2026 — Telefonda üst çubukta kullanıcı adı okunur
+- Dar ekranda (≤ 560 px, telefonlar) üst çubuk iki satır olur: üstte logo, zil, dil ve Çıkış; altta tam genişlikte avatar, kullanıcı adı ve rol / firma. Eskiden ad aynı satırda "M…" diye kısalıyordu. Menü şeridi (Siparişlerim, Yeni Sipariş …) değişmedi, sağa sola kaymaya devam eder; sol kenardaki menü oku şeridin başında kalır.
+- Yalnızca görünüm (CSS); geniş ekran ve hiçbir işlev değişmedi. Android uygulaması siteyi açtığı için değişiklik uygulamada da görünür; Play'e yeni paket gerekmez.
+
 ## 4.4.1 — 30.11.2026 — Android: Play imzalama anahtarı (karar 335)
 - `/.well-known/assetlinks.json` listesine Google Play'in uygulama imzalama anahtarının parmak izi eklendi. Play'den kurulan uygulama artık adres çubuğu olmadan açılır (listede yükleme anahtarı da duruyor).
 - Sitenin işleyişinde başka bir değişiklik yok.
