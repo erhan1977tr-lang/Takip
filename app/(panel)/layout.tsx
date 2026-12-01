@@ -58,8 +58,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     const mobile = d.mobileCount ? counts[d.mobileCount] : 0;
     return d.mobileCount && mobile > 0 ? { ...item, mobileCount: mobile, countLabel: countLabel(d.mobileCount, mobile) } : item;
   });
-  // Uygulamadaki ☰ düğmesinin kırmızı sayacı (4.5.2): menüdeki sayaçların toplamı (telefon bölüm sayacı = bölüm sayacının aynısı, bir kez sayılır)
-  const menuCount = nav.reduce((sum, it) => sum + ('section' in it ? it.count ?? 0 : (it.count ?? 0) + (it.linkCount ?? 0)), 0);
   const firm = user.customer?.name;
   const role = roleText(t, user.appRole);
   const customerFirm = user.appRole === 'MUSTERI' && firm ? firm : '';
@@ -83,7 +81,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <SidebarToggle hide={t('common.sidebarHide')} show={t('common.sidebarShow')} />
       <div className="main">
         <header className="topbar">
-          <div className="topbar-brand"><AppMenuButton label={t('common.sidebarShow')} count={menuCount} /><BrandLogo compact /></div>
+          <div className="topbar-brand"><AppMenuButton label={t('common.sidebarShow')} /><BrandLogo compact /></div>
           <div className="who">
             <div className="avatar">{(user.name || user.email).charAt(0).toUpperCase()}</div>
             <div style={{ minWidth: 0 }}>

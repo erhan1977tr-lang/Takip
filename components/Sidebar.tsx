@@ -63,12 +63,10 @@ export function SidebarToggle({ hide, show }: { hide: string; show: string }) {
 }
 
 /** Uygulamada GKH logosunun solundaki ☰ düğmesi: menü çekmecesini açar (yalnızca data-app="1" iken görünür, CSS) */
-export function AppMenuButton({ label, count = 0 }: { label: string; count?: number }) {
+export function AppMenuButton({ label }: { label: string }) {
   return (
     <button type="button" className="app-menu-btn" onClick={() => toggle(true)} aria-label={label} title={label}>
       <span className="bar" aria-hidden="true" /><span className="bar" aria-hidden="true" /><span className="bar" aria-hidden="true" />
-      {/* Menüdeki sayaçların toplamı (okunmamış mesaj, yeni profil siparişi, revizyon): menü kapalıyken de görünsün */}
-      {count > 0 ? <span className="msg-count app-menu-count" data-menu-count={count} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
     </button>
   );
 }

@@ -750,6 +750,11 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - **Cihaz kaydı** (`ApnsDevice`): kullanıcıya bağlı, kullanıcı başına en çok 10; çıkışta, kullanıcı silinince, e-posta değişince silinir. "Telefon bildirimleri" kapalıysa iPhone'a da gönderilmez.
 - Kayıtlara yalnızca sabit kodlar yazılır; belirteç, anahtar, Apple'ın ham yanıtı yazılmaz. Testler Apple'a bağlanmaz (yerel sahte HTTP/2 sunucusu).
 
+## 338. Uygulamalarda büyük menü düğmesi (01.12.2026, 4.5.2)
+Ürün sahibi: yan menüyü açan küçük "›" sekmesi telefonda fark edilmiyor; uygulamalarda GKH logosunun yanına ☰ konsun, menü büyük ✕ ile kapansın, üstteki sekme şeridi kalksın, kırmızı sayaçlar açılır menüde görünsün; ☰ üzerinde sayı olmasın. Tarayıcıdaki site değişmesin.
+- Uygulama tanıma yalnızca görünüm içindir: iPhone kabuğu User-Agent'taki ` GKHTakipIOS/` işareti, Android (TWA) açılıştaki `android-app://ro.gkh.takip` referrer'ı (sekme boyunca `sessionStorage`). Ana ekrana eklenmiş web sürümü uygulama sayılmaz. `<html data-app="1">` hiçbir yetki ya da veri kararına girmez.
+- Mağazalara yeni paket gerekmez; değişiklik canlı siteyle gelir.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |
