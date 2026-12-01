@@ -4,6 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.0 — 01.12.2026 — iPhone uygulaması bildirimleri (karar 337)
+- App Store'daki GKH TAKİP uygulaması için Apple bildirimleri (APNs) eklendi. Zile düşen bildirimler, uygulamada "Bu cihazda bildirimleri aç" diyen kullanıcıların iPhone'una da gider. Metin aynıdır: başlık + sipariş no; tutar, fiyat ve not içeriği yazmaz. Bildirime dokununca ilgili sayfa açılır.
+- Ayarlar → Entegrasyonlar'a "iPhone uygulaması bildirimleri (Apple)" kartı eklendi: Key ID, Team ID, uygulama kimliği ve anahtar dosyasının (.p8) içeriği yalnızca buradan girilir. Anahtar şifreli saklanır, bir daha gösterilmez, denetim kaydına yazılmaz. Kart doldurulana kadar hiçbir şey değişmez.
+- "Telefon bildirimleri" anahtarı iPhone bildirimlerini de açıp kapatır. Çıkış yapılan, silinen ya da e-postası değişen kullanıcının iPhone kaydı silinir; Apple'ın "geçersiz" dediği cihaz kaydı kendiliğinden silinir.
+- Tarayıcı / Android bildirimleri, zil, e-postalar ve diğer tüm işlevler değişmedi.
+
 ## 4.4.3 — 30.11.2026 — Google Play bağlantısı: davet e-postası ve giriş sayfası (karar 336)
 - Davet e-postasına (yeni kullanıcı daveti ve yöneticinin başlattığı şifre kurulum kodu) "Android uygulamasını Google Play'den indirin" metin bağlantısı eklendi (Türkçe, Romence, İngilizce). E-posta adresi değişikliği kodu e-postası değişmedi; e-postaya resim eklenmedi.
 - Giriş sayfasına resmi "Google Play'den indirin" rozeti eklendi (seçilen dile göre Türkçe ya da Romence), altında Google'ın istediği marka notu ile. Rozet uygulamanın içinde, ana ekrana eklenmiş sürümde ve iPhone'da gösterilmez.

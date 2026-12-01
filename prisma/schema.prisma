@@ -169,6 +169,7 @@ model User {
   drawingFiles       DrawingFile[]  @relation("DrawingFileUploadedBy")
   notifications      Notification[]
   pushSubscriptions  PushSubscription[]
+  apnsDevices        ApnsDevice[]
   auditLogs          AuditLog[]
   settingsUpdated    IntegrationSetting[]
   // Satışçının fiyat tablosu (Aşama 3b): tek tablo; boşsa varsayılan tablo kullanılır
@@ -1202,6 +1203,21 @@ model PushSubscription {
   endpoint   String    @unique
   p256dh     String
   auth       String
+  createdAt  DateTime  @default(now())
+  lastSentAt DateTime?
+  failures   Int       @default(0)
+
+  @@index([userId])
+}
+
+// iPhone uygulaması (App Store, ro.gkh.takip) bildirim cihazı (4.5.0, karar 337): kullanıcının uygulamada "Bu cihazda
+// bildirimleri aç" dediği her iPhone. `token` Apple'ın verdiği cihaz belirtecidir (onaltılık). Web Push aboneliğiyle aynı
+// kurallar: KULLANICIYA bağlıdır, o cihazdan "Çıkış" yapılınca silinir, Apple "geçersiz" derse (410) silinir.
+model ApnsDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token      String    @unique
   createdAt  DateTime  @default(now())
   lastSentAt DateTime?
   failures   Int       @default(0)

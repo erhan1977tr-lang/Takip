@@ -67,6 +67,7 @@ export async function anonymizeUser(tx, userId, now) {
   await tx.userInvite.deleteMany({ where: { userId } });
   await tx.notification.deleteMany({ where: { userId } });
   await tx.pushSubscription.deleteMany({ where: { userId } }); // telefon bildirimi (4.2.33) — silinen kullanıcıya gitmez
+  await tx.apnsDevice.deleteMany({ where: { userId } }); // iPhone uygulaması bildirimi (4.5.0)
   await tx.orderNoteRead.deleteMany({ where: { userId } });
   await tx.teamTagOnUser.deleteMany({ where: { userId } });
   await tx.user.update({
@@ -191,6 +192,7 @@ export async function applyEmailChange(db, { targetId, oldEmail, newEmail, invit
       const sessions = await tx.session.deleteMany({ where: { userId: id } });
       // Hesap başka bir kişiye geçmiş olabilir: eski cihazlara telefon bildirimi gitmez (4.2.33)
       await tx.pushSubscription.deleteMany({ where: { userId: id } });
+      await tx.apnsDevice.deleteMany({ where: { userId: id } });
       await tx.userInvite.updateMany({ where: { userId: id, usedAt: null }, data: { usedAt: now } });
       await tx.userInvite.create({ data: { userId: id, codeHash: invite.codeHash, expiresAt: invite.expiresAt, sentAt: now } });
       await writeAudit(tx, {

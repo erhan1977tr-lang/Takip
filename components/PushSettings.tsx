@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { pushStatusAction, removePushAction, savePushAction, testPushAction } from '@/app/(panel)/ayarlar/push-actions';
+import {
+  apnsStatusAction, pushStatusAction, removeApnsAction, removePushAction, saveApnsAction, savePushAction, testPushAction,
+} from '@/app/(panel)/ayarlar/push-actions';
+import { inIosApp, readApnsToken, requestApnsToken, storeApnsToken } from '@/components/apns-bridge';
 
 // "Bu cihazda bildirimleri aç" + "Ana ekrana ekle" (4.2.33, karar 331). İzin yalnızca kullanıcının düğmeye basmasıyla
 // istenir (iPhone başka türlüsüne izin vermez). Sayfa açılışında sunucuya yalnızca "bu cihaz kayıtlı mı" sorulur.
@@ -33,12 +36,14 @@ const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').mat
 
 type InstallEvent = Event & { prompt: () => Promise<void>, userChoice: Promise<unknown> };
 
-export function PushSettings({ publicKey, texts }: { publicKey: string | null, texts: Texts }) {
+export function PushSettings({ publicKey, apnsReady = false, texts }: { publicKey: string | null, apnsReady?: boolean, texts: Texts }) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
+  // iPhone uygulaması (App Store kabuğu, 4.5.0): bildirim Apple üzerinden gider; tarayıcı aboneliği kullanılmaz
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
     setStandalone(isStandalone());
@@ -46,6 +51,20 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
     window.addEventListener('beforeinstallprompt', onPrompt);
     let alive = true;
     (async () => {
+      if (inIosApp()) {
+        setNative(true);
+        if (!apnsReady) return setPhase('not-ready');
+        try {
+          const token = readApnsToken();
+          const st = await apnsStatusAction(token || null);
+          if (!alive) return;
+          if (!st.ready) return setPhase('not-ready');
+          setPhase(st.registered ? 'on' : 'off');
+        } catch {
+          if (alive) setPhase('off');
+        }
+        return;
+      }
       const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
       if (!supported) return setPhase(isIos() && !isStandalone() ? 'ios-install' : 'unsupported');
       if (!publicKey) return setPhase('not-ready');
@@ -62,9 +81,45 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
       }
     })();
     return () => { alive = false; window.removeEventListener('beforeinstallprompt', onPrompt); };
-  }, [publicKey]);
+  }, [publicKey, apnsReady]);
+
+  async function enableNative() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await requestApnsToken();
+      if (res.state === 'denied') { setPhase('denied'); return; }
+      if (res.state !== 'granted') { setNote(texts.failed); return; }
+      const r = await saveApnsAction(res.token);
+      if (r.ok) { storeApnsToken(res.token); setPhase('on'); }
+      else setNote(r.code === 'RATE_LIMIT' ? texts.rateLimit : r.code === 'DISABLED' ? texts.notReady : texts.failed);
+    } catch {
+      setNote(texts.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disableNative() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const token = readApnsToken();
+      if (token) {
+        const r = await removeApnsAction(token);
+        if (!r.ok) { setNote(texts.rateLimit); return; }
+      }
+      storeApnsToken(null);
+      setPhase('off');
+    } catch {
+      setNote(texts.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function enable() {
+    if (native) return enableNative();
     if (!publicKey) return;
     setBusy(true);
     setNote(null);
@@ -88,6 +143,7 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
   }
 
   async function disable() {
+    if (native) return disableNative();
     setBusy(true);
     setNote(null);
     try {
@@ -122,7 +178,7 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
   }
 
   return (
-    <section className="card" id="telefon" style={{ maxWidth: 560 }} data-push-phase={phase}>
+    <section className="card" id="telefon" style={{ maxWidth: 560 }} data-push-phase={phase} data-push-native={native ? '1' : undefined}>
       <h2>{texts.title}</h2>
       <p className="muted">{texts.intro}</p>
       {phase === 'loading' && <p className="muted">{texts.working}</p>}
@@ -142,6 +198,7 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
         </div>
       )}
       {note && <p className="hint" role="status">{note}</p>}
+      {!native && <>
       <h3 style={{ marginTop: 16 }}>{texts.installTitle}</h3>
       {standalone
         ? <p className="muted" data-installed>{texts.installed}</p>
@@ -153,6 +210,7 @@ export function PushSettings({ publicKey, texts }: { publicKey: string | null, t
           </ul>
           <p style={{ marginTop: 8 }}><a href="/kurulum" data-guide-link>{texts.guideLink}</a></p>
         </>}
+      </>}
     </section>
   );
 }
