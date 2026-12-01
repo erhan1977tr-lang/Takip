@@ -8,7 +8,7 @@ import { AV_STATUS_KEY, avHealth, getAvSettings } from '@/server/files/antivirus
 import { AV_ERRORS, safeSignature } from '@/server/files/clamav.js';
 import {
   saveAccountingAction, saveAntivirusAction, saveProductionApprovalAction, saveLoadingDateAction, saveDailyRateAction, saveFgoAction, saveTranslateAction, saveWarehouseAction, scanNowAction,
-  savePushSettingsAction, testAntivirusAction, testFgoAction, testTranslateAction,
+  savePushSettingsAction, saveApnsSettingsAction, testAntivirusAction, testFgoAction, testTranslateAction,
 } from './actions';
 import { getFgoSettings, manualInvoiceNumber } from '@/server/integrations/fgo.js';
 import { btRateFor, getDailyRate } from '@/server/fx/bt.js';
@@ -26,6 +26,7 @@ import { TRANSLATE_ERRORS, fakeTranslateOn } from '@/server/notes/provider.js';
 import { SettingsTabs } from './SettingsTabs';
 import { verifyResult } from '@/server/security/signed-param.js';
 import { getPushSettings, pushStats } from '@/server/push/service.js';
+import { apnsStats, getApnsSettings } from '@/server/push/apns-settings.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,6 +103,8 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   // Not çevirisi (karar 127): anahtarın kendisi buraya hiç gelmez — yalnızca kayıtlı olup olmadığı
   const [noteTr, trFailed] = await Promise.all([getTranslateSettings(db), failedTranslations(db)]);
   const [pushCfg, pushNums] = full ? await Promise.all([getPushSettings(db), pushStats(db)]) : [null, null];
+  const [apnsCfg, apnsNums] = full ? await Promise.all([getApnsSettings(db), apnsStats(db)]) : [null, null];
+  const apnsBad = ['KEY_ID', 'TEAM_ID', 'BUNDLE_ID', 'KEY', 'KEY_REQUIRED'].includes(String(sp.detail)) ? String(sp.detail) : 'OTHER';
   const trBad = ['KEY', 'KEY_FORMAT', 'FORBIDDEN'].includes(sp.detail ?? '') ? sp.detail : 'KEY_FORMAT';
   const trReason = TRANSLATE_ERRORS.includes(sp.code ?? '') ? sp.code : 'ERROR';
   const [wh, whPending, whFailed] = await Promise.all([
@@ -332,6 +335,48 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           <button className="btn btn-primary">{t('admin.integrations.push.save')}</button>
           <Link className="btn" href="/admin/duyuru">{t('admin.integrations.push.announce')}</Link>
         </div>
+      </form>
+      )}
+
+      {/* iPhone uygulaması bildirimleri (4.5.0, karar 337): Apple anahtarı yalnızca burada girilir, gösterilmez — SETTINGS_MANAGE */}
+      {full && apnsCfg && apnsNums && (
+      <form action={saveApnsSettingsAction} className="card" id="apns">
+        <h2>{t('admin.integrations.apns.title')}</h2>
+        <p className="muted small">{t('admin.integrations.apns.intro')}</p>
+        {sp.ok === 'apns' && <div className="alert alert-ok">{t('admin.integrations.apns.saved')}</div>}
+        {sp.error === 'apns' && <div className="alert alert-error">{t(`admin.integrations.apns.bad.${apnsBad}` as MsgKey)}</div>}
+        <p data-apns-state>
+          <span className={`badge ${apnsCfg.ready ? 'badge-ok' : ''}`}>{apnsCfg.ready ? t('admin.integrations.apns.ready') : t('admin.integrations.apns.notReady')}</span>
+          {' '}<span className="muted small">{t('admin.integrations.push.stats', { devices: apnsNums.devices, users: apnsNums.users })}</span>
+        </p>
+        {apnsCfg.ready && pushCfg && !pushCfg.enabled && <div className="alert alert-warn">{t('admin.integrations.apns.pushOff')}</div>}
+        {apnsNums.state && apnsNums.state !== 'OK' && (
+          <div className="alert alert-error" data-apns-status={apnsNums.state}>
+            {t(`admin.integrations.apns.state.${apnsNums.state}` as MsgKey)}{apnsNums.at ? ` (${fmtDateTime(apnsNums.at)})` : ''}
+          </div>
+        )}
+        {apnsNums.state === 'OK' && apnsNums.at && <p className="muted small" data-apns-status="OK">{t('admin.integrations.apns.state.OK')} ({fmtDateTime(apnsNums.at)})</p>}
+        <div className="grid" style={{ marginTop: 10 }}>
+          <div>
+            <label htmlFor="apns-key-id">{t('admin.integrations.apns.keyId')}</label>
+            <input id="apns-key-id" name="keyId" defaultValue={apnsCfg.keyId} maxLength={10} autoComplete="off" spellCheck={false} />
+          </div>
+          <div>
+            <label htmlFor="apns-team-id">{t('admin.integrations.apns.teamId')}</label>
+            <input id="apns-team-id" name="teamId" defaultValue={apnsCfg.teamId} maxLength={10} autoComplete="off" spellCheck={false} />
+          </div>
+          <div>
+            <label htmlFor="apns-bundle">{t('admin.integrations.apns.bundleId')}</label>
+            <input id="apns-bundle" name="bundleId" defaultValue={apnsCfg.bundleId || 'ro.gkh.takip'} maxLength={155} autoComplete="off" spellCheck={false} />
+          </div>
+        </div>
+        <div style={{ marginTop: 10 }}>
+          <label htmlFor="apns-pem">{t('admin.integrations.apns.key')} {apnsCfg.hasKey && <span className="badge badge-ok">{t('admin.integrations.apns.keySaved')}</span>}</label>
+          <textarea id="apns-pem" name="pem" rows={6} autoComplete="off" spellCheck={false} placeholder={apnsCfg.hasKey ? t('admin.integrations.apns.keyKeep') : '-----BEGIN PRIVATE KEY-----'} />
+          <div className="hint">{t('admin.integrations.apns.keyHint')}</div>
+        </div>
+        {apnsCfg.hasKey && <label className="check"><input type="checkbox" name="clear" /> {t('admin.integrations.apns.clear')}</label>}
+        <div className="row" style={{ marginTop: 12 }}><button className="btn btn-primary">{t('admin.integrations.apns.save')}</button></div>
       </form>
       )}
 

@@ -20,6 +20,7 @@ import { saveTranslateSettings, testTranslation } from '@/server/notes/translati
 import { signResult } from '@/server/security/signed-param.js';
 import { saveApprovalSetting } from '@/server/orders/production-approval-service.js';
 import { savePushSettings } from '@/server/push/service.js';
+import { saveApnsSettings } from '@/server/push/apns-settings.js';
 import { saveLoadingDateSetting } from '@/server/orders/loading-date-setting.js';
 
 const back = (q: Record<string, string | number>) =>
@@ -172,6 +173,28 @@ export async function savePushSettingsAction(formData: FormData) {
   await savePushSettings(db, { enabled: formData.get('enabled') === 'on' }, await actorOf(user));
   revalidatePath('/admin/entegrasyonlar');
   redirect(back({ ok: 'push' }) + '#push');
+}
+
+/**
+ * iPhone uygulaması bildirimleri (4.5.0, karar 337): Apple anahtarı (.p8), Key ID, Team ID, uygulama kimliği. Anahtar
+ * mühürlü saklanır, ekrana / kayda geri yazılmaz; alan boş bırakılırsa kayıtlı anahtar kalır.
+ */
+export async function saveApnsSettingsAction(formData: FormData) {
+  const user = await requirePermission('SETTINGS_MANAGE');
+  const r = await saveApnsSettings(
+    db,
+    formData.get('clear') === 'on'
+      ? { clear: true }
+      : {
+        keyId: String(formData.get('keyId') ?? ''), teamId: String(formData.get('teamId') ?? ''),
+        bundleId: String(formData.get('bundleId') ?? ''), pem: String(formData.get('pem') ?? ''),
+      },
+    await actorOf(user),
+    { secret: getEnv().AUTH_SECRET },
+  );
+  if (!r.ok) redirect(back({ error: 'apns', detail: r.code }) + '#apns');
+  revalidatePath('/admin/entegrasyonlar');
+  redirect(back({ ok: 'apns' }) + '#apns');
 }
 
 /** Çeviri bağlantısını dener: kayıtlı anahtarla zararsız bir ifade çevrilir. Hiçbir not okunmaz / değişmez. */

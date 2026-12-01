@@ -741,6 +741,15 @@ Açık konular: (1) müşteri proforması için elle "ödeme alındı" (ödeme h
 faturada aynı soru, eksik faturalanan adet için ikinci olağan fatura kesilebilir mi, FGO'da kesilmiş faturanın silinebildiği
 durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) BT "În unitățile BT" kurunun otomatik alınması.
 
+## 337. iPhone uygulaması bildirimleri — APNs (01.12.2026, 4.5.0)
+Ürün sahibi: iPhone uygulaması App Store'a yüklenecek (kabuk: Capacitor, `ro.gkh.takip`); bildirimler Apple üzerinden gitsin, başka hiçbir işleve dokunulmasın.
+- **Tek kaynak yine zil satırıdır** (`Notification`). İşçinin `dispatchPush` turu aynı satırı iki kanala gönderir: tarayıcı / Android (Web Push, değişmedi) ve iPhone uygulaması (APNs). Aynı `pushedAt` işareti, aynı 15 dakika penceresi, "cihaz kaydından önceki bildirim gönderilmez" kuralı, aynı kısa metin (`pushText`).
+- **Kabukla sözleşme:** kabuk User-Agent'a `GKHTakipIOS/<sürüm>` ekler; sayfa `window.webkit.messageHandlers.takipPush.postMessage({ action: 'enable' })` der; kabuk `takip:apns` olayıyla `{ state: granted | denied | error, token }` döner. Belirteci sunucuya SAYFA gönderir (oturum + sunucu işlemi). Kabuk çerez okumaz, istek atmaz. Bildirim: `aps.alert.title / body`, hedef üst düzey `path`. Simge rozeti yok.
+- **Ayar yalnızca Ayarlar → Entegrasyonlar'dan** (`SETTINGS_MANAGE`): Key ID, Team ID, Bundle ID, .p8 içeriği. Anahtar `AUTH_SECRET` ile mühürlü (`IntegrationSetting 'apns'`), ekrana / denetime geri yazılmaz. `.env` / Compose değişmedi.
+- **Apple adresi sabittir** (`api.push.apple.com`); hiçbir ayardan okunmaz. Yanıt sınıfları: 200 gönderildi; 410 / BadDeviceToken → cihaz kaydı silinir; 403 → anahtar sorunu (cihaz suçlanmaz, o turda başka istek atılmaz, kartta uyarı); 429 / 5xx / ağ → geçici (cihaz suçlanmaz); diğer → cihaz hatası (20'de silinir).
+- **Cihaz kaydı** (`ApnsDevice`): kullanıcıya bağlı, kullanıcı başına en çok 10; çıkışta, kullanıcı silinince, e-posta değişince silinir. "Telefon bildirimleri" kapalıysa iPhone'a da gönderilmez.
+- Kayıtlara yalnızca sabit kodlar yazılır; belirteç, anahtar, Apple'ın ham yanıtı yazılmaz. Testler Apple'a bağlanmaz (yerel sahte HTTP/2 sunucusu).
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

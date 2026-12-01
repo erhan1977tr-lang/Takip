@@ -18,6 +18,8 @@ import {
   SUBSCRIPTION_LIMITS, encryptPayload, generateVapidKeys, parseSubscription, pushEndpoint, pushOutcome, pushPayload,
   vapidAuthorization, vapidKeysValid,
 } from './webpush.js';
+import { apnsOutcome, apnsPayload, apnsToken, createApnsClient, createJwtCache } from './apns.js';
+import { apnsReady, noteApnsState, openApnsConfig } from './apns-settings.js';
 
 export const PUSH_KEY = 'push';
 const SECRET_PURPOSE = 'push-vapid';
@@ -131,6 +133,55 @@ export async function hasSubscription(db, { userId, endpoint }) {
   return (await db.pushSubscription.count({ where: { userId, endpoint: ep } })) > 0;
 }
 
+/**
+ * iPhone uygulaması (4.5.0, karar 337): oturumdaki kullanıcının bu cihazını kaydeder. Belirteci uygulama kabuğu verir,
+ * sayfa kullanıcının oturumuyla gönderir. Web aboneliğiyle aynı kurallar: aynı cihaz başka kullanıcıdaysa bu kullanıcıya
+ * geçer; kullanıcı başına en çok 10 cihaz. Telefon bildirimi kapalıysa ya da Apple ayarı yoksa kaydedilmez.
+ * @param {{ id: string }} user  oturumdaki kullanıcı
+ * @returns {Promise<{ ok: true } | { ok: false, code: 'TOKEN' | 'DISABLED' | 'FORBIDDEN' }>}
+ */
+export async function saveApnsDevice(db, { user, token }) {
+  if (!user?.id) return { ok: false, code: 'FORBIDDEN' };
+  const t = apnsToken(token);
+  if (!t) return { ok: false, code: 'TOKEN' };
+  const s = await readRow(db);
+  if (!s.enabled || !(await apnsReady(db))) return { ok: false, code: 'DISABLED' };
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`push-user:${user.id}`}, 0))`;
+    await tx.apnsDevice.deleteMany({ where: { token: t } });
+    await tx.apnsDevice.create({ data: { userId: user.id, token: t } });
+    const all = await tx.apnsDevice.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { id: true } });
+    const extra = all.slice(SUBSCRIPTION_LIMITS.perUser).map((r) => r.id);
+    if (extra.length) await tx.apnsDevice.deleteMany({ where: { id: { in: extra } } });
+  });
+  return { ok: true };
+}
+
+/** Bu iPhone'un kaydını siler — yalnızca oturumdaki kullanıcının kendi kaydı. Çıkışta da çağrılır. @returns {Promise<number>} */
+export async function removeApnsDevice(db, { userId, token }) {
+  const t = apnsToken(token);
+  if (!userId || !t) return 0;
+  return (await db.apnsDevice.deleteMany({ where: { userId, token: t } })).count;
+}
+
+/** Kullanıcının bu iPhone'u kayıtlı mı (ayar ekranındaki düğmenin durumu) */
+export async function hasApnsDevice(db, { userId, token }) {
+  const t = apnsToken(token);
+  if (!userId || !t) return false;
+  return (await db.apnsDevice.count({ where: { userId, token: t } })) > 0;
+}
+
+/** Deneme bildirimi için: kullanıcının en az bir kayıtlı cihazı (tarayıcı ya da iPhone) var mı */
+export async function hasAnyDevice(db, userId) {
+  if (!userId) return false;
+  const [w, a] = await Promise.all([db.pushSubscription.count({ where: { userId } }), db.apnsDevice.count({ where: { userId } })]);
+  return w + a > 0;
+}
+
+const jwtCache = createJwtCache();
+/** Apple kesintisinde bekletilen satırların arkasındaki satırlara ulaşmak için okunacak en çok sayfa */
+const MAX_PAGES = 5;
+
 const localeOf = (u) => {
   const l = u?.fixedLanguage || u?.language;
   return l === 'tr' ? 'tr' : 'ro';
@@ -155,51 +206,129 @@ export function pushText(locale, n) {
  * Bekleyen zil satırlarını telefonlara gönderir (işçi). Yalnızca: telefon bildirimi açık, anahtar hazır, kullanıcı aktif
  * ve silinmemiş, satır son 15 dakikada yazılmış ve aboneliğin kendisinden YENİ (abonelikten önceki eski bildirimler
  * gönderilmez). Satır önce koşullu işaretlenir (pushedAt) → aynı satır ikinci kez gönderilmez.
+ * İki kanal aynı satırdan beslenir: tarayıcı / Android (Web Push) ve iPhone uygulaması (APNs, 4.5.0). Biri hazır değilse
+ * diğeri çalışır; hiçbiri hazır değilse NO_KEYS.
  * @param {any} db
- * @param {{ secret: string, subject: string, fetchImpl?: typeof fetch, now?: Date, limit?: number, timeoutMs?: number, log?: Function }} o
+ * @param {{ secret: string, subject: string, fetchImpl?: typeof fetch, apnsConnect?: Function, now?: Date, limit?: number, timeoutMs?: number, log?: Function }} o
  */
-export async function dispatchPush(db, { secret, subject, fetchImpl = fetch, now = new Date(), limit = 100, timeoutMs = 10_000, log = () => {} }) {
+export async function dispatchPush(db, { secret, subject, fetchImpl = fetch, apnsConnect = undefined, now = new Date(), limit = 100, timeoutMs = 10_000, log = () => {} }) {
   const s = await readRow(db);
   if (!s.enabled) return { skipped: 'DISABLED' };
   const privateKey = s.privateSealed ? openSecret(s.privateSealed, secret, SECRET_PURPOSE) : null;
-  if (!s.publicKey || !privateKey || !vapidKeysValid(s.publicKey, privateKey)) return { skipped: 'NO_KEYS' };
-  const rows = await db.notification.findMany({
+  const web = !!(s.publicKey && privateKey && vapidKeysValid(s.publicKey, privateKey));
+  const apns = await openApnsConfig(db, { secret });
+  if (!web && !apns) return { skipped: 'NO_KEYS' };
+  const channels = [...(web ? [{ pushSubscriptions: { some: {} } }] : []), ...(apns ? [{ apnsDevices: { some: {} } }] : [])];
+  // Bekletilen (işaretlenmeyen) yalnızca-iPhone satırları sonraki sayfada dışarıda tutulur: Apple kesintisinde bu satırlar
+  // partinin başını doldurup tarayıcı / Android bildirimlerini geciktiremez.
+  const held = [];
+  const page = () => db.notification.findMany({
     where: {
+      ...(held.length ? { id: { notIn: held } } : {}),
       pushedAt: null, createdAt: { gte: new Date(now.getTime() - PUSH_WINDOW_MS) },
-      user: { isActive: true, deletedAt: null, pushSubscriptions: { some: {} } },
+      user: { isActive: true, deletedAt: null, OR: channels },
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     take: limit,
     select: {
       id: true, type: true, params: true, message: true, link: true, createdAt: true,
-      user: { select: { language: true, fixedLanguage: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true, createdAt: true } } } },
+      user: {
+        select: {
+          language: true, fixedLanguage: true,
+          pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true, createdAt: true } },
+          apnsDevices: { select: { id: true, token: true, createdAt: true } },
+        },
+      },
     },
   });
   const r = { notifications: 0, sent: 0, gone: 0, failed: 0 };
-  for (const n of rows) {
-    const claim = await db.notification.updateMany({ where: { id: n.id, pushedAt: null }, data: { pushedAt: now } });
-    if (claim.count !== 1) continue;
-    const subs = n.user.pushSubscriptions.filter((x) => x.createdAt <= n.createdAt);
-    if (!subs.length) continue;
-    r.notifications += 1;
-    const text = pushText(localeOf(n.user), n);
-    const payload = pushPayload({ ...text, link: safeLink(n.link), tag: n.id });
-    for (const sub of subs) {
-      const outcome = await sendOne(sub, payload, { publicKey: s.publicKey, privateKey, subject, fetchImpl, now, timeoutMs });
-      if (outcome === 'SENT') {
-        r.sent += 1;
-        await db.pushSubscription.updateMany({ where: { id: sub.id }, data: { lastSentAt: now, failures: 0 } });
-      } else if (outcome === 'GONE') {
-        r.gone += 1;
-        await db.pushSubscription.deleteMany({ where: { id: sub.id } });
-      } else {
-        r.failed += 1;
-        await db.pushSubscription.updateMany({ where: { id: sub.id }, data: { failures: { increment: 1 } } });
-        await db.pushSubscription.deleteMany({ where: { id: sub.id, failures: { gte: MAX_FAILURES } } });
-        log('telefon bildirimi gönderilemedi:', outcome);
+  const client = apns ? createApnsClient(apnsConnect ? { connect: apnsConnect } : {}) : null;
+  /** @type {'OK' | 'AUTH' | 'DOWN' | null} */
+  let apnsState = null;
+  try {
+    // Web Push tarafında davranış aynıdır: bekletilen satır yoksa tek sayfa okunur. Yalnızca dolu sayfada satır bekletildiyse
+    // (en çok MAX_PAGES kez) sonraki sayfa okunur.
+    for (let pageNo = 0; pageNo < MAX_PAGES; pageNo += 1) {
+    const rows = await page();
+    const heldBefore = held.length;
+    for (const n of rows) {
+      const subs = web ? n.user.pushSubscriptions.filter((x) => x.createdAt <= n.createdAt) : [];
+      const devices = apns ? n.user.apnsDevices.filter((x) => x.createdAt <= n.createdAt) : [];
+      // Apple bu turda reddetti / ulaşılamadı ve satırın yalnızca iPhone cihazı var → satır İŞARETLENMEZ; 15 dakikalık
+      // pencere içinde sonraki tur yeniden dener (kısa kesintide bildirim kaybolmaz)
+      if (!subs.length && devices.length && (apnsState === 'AUTH' || apnsState === 'DOWN')) { held.push(n.id); continue; }
+      const claim = await db.notification.updateMany({ where: { id: n.id, pushedAt: null }, data: { pushedAt: now } });
+      if (claim.count !== 1) continue;
+      if (!subs.length && !devices.length) continue;
+      r.notifications += 1;
+      const text = pushText(localeOf(n.user), n);
+      const link = safeLink(n.link);
+      if (subs.length) {
+        const payload = pushPayload({ ...text, link, tag: n.id });
+        for (const sub of subs) {
+          const outcome = await sendOne(sub, payload, { publicKey: s.publicKey, privateKey, subject, fetchImpl, now, timeoutMs });
+          if (outcome === 'SENT') {
+            r.sent += 1;
+            await db.pushSubscription.updateMany({ where: { id: sub.id }, data: { lastSentAt: now, failures: 0 } });
+          } else if (outcome === 'GONE') {
+            r.gone += 1;
+            await db.pushSubscription.deleteMany({ where: { id: sub.id } });
+          } else {
+            r.failed += 1;
+            await db.pushSubscription.updateMany({ where: { id: sub.id }, data: { failures: { increment: 1 } } });
+            await db.pushSubscription.deleteMany({ where: { id: sub.id, failures: { gte: MAX_FAILURES } } });
+            log('telefon bildirimi gönderilemedi:', outcome);
+          }
+        }
+      }
+      if (devices.length && client && apns) {
+        const payload = apnsPayload({ ...text, link });
+        let answered = false;
+        for (const d of devices) {
+          // Apple anahtarı reddettiyse (AUTH) ya da ulaşılamıyorsa (DOWN) bu turda başka istek atılmaz; cihazlar suçlanmaz
+          if (apnsState === 'AUTH' || apnsState === 'DOWN') { r.failed += 1; continue; }
+          const jwt = jwtCache.get({ ...apns, now });
+          const res = jwt
+            ? await client.send({ token: d.token, jwt, topic: apns.bundleId, payload, id: n.id, now, timeoutMs })
+            : { status: 403, reason: 'InvalidProviderToken' };
+          const outcome = apnsOutcome(res.status, res.reason);
+          // Zaman aşımında istek Apple'a ulaşmış olabilir → satır yeniden denenmez (çift bildirim olmasın)
+          if ((outcome !== 'AUTH' && outcome !== 'DOWN') || res.reason === 'TIMEOUT') answered = true;
+          if (outcome === 'SENT') {
+            r.sent += 1;
+            apnsState = 'OK';
+            await db.apnsDevice.updateMany({ where: { id: d.id }, data: { lastSentAt: now, failures: 0 } });
+          } else if (outcome === 'GONE') {
+            r.gone += 1;
+            apnsState = apnsState ?? 'OK';
+            await db.apnsDevice.deleteMany({ where: { id: d.id } });
+          } else if (outcome === 'AUTH' || outcome === 'DOWN') {
+            r.failed += 1;
+            apnsState = outcome;
+            log('iPhone bildirimi gönderilemedi:', `${outcome}_${res.status}${res.reason ? `_${res.reason}` : ''}`);
+          } else {
+            r.failed += 1;
+            apnsState = apnsState ?? 'OK';
+            await db.apnsDevice.updateMany({ where: { id: d.id }, data: { failures: { increment: 1 } } });
+            await db.apnsDevice.deleteMany({ where: { id: d.id, failures: { gte: MAX_FAILURES } } });
+            log('iPhone bildirimi gönderilemedi:', `HTTP_${res.status}${res.reason ? `_${res.reason}` : ''}`);
+          }
+        }
+        // Yalnızca iPhone cihazı olan satırda Apple hiçbir cihaz için yanıt vermediyse (anahtar reddi / kesinti) satır
+        // serbest bırakılır: 15 dakikalık pencere içinde sonraki tur yeniden dener (zaman aşımı hariç — yukarıda).
+        if (!subs.length && !answered) {
+          r.notifications -= 1;
+          held.push(n.id);
+          await db.notification.updateMany({ where: { id: n.id, pushedAt: now }, data: { pushedAt: null } });
+        }
       }
     }
+    if (rows.length < limit || held.length === heldBefore) break;
+    }
+  } finally {
+    client?.close();
   }
+  if (apnsState) await noteApnsState(db, apnsState, now);
   return r;
 }
 

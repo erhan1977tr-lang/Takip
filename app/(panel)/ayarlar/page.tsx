@@ -4,6 +4,7 @@ import { getT } from '@/lib/i18n';
 import { saveSettingsAction } from './actions';
 import { db } from '@/lib/db';
 import { getPushSettings } from '@/server/push/service.js';
+import { apnsReady } from '@/server/push/apns-settings.js';
 import { PushSettings } from '@/components/PushSettings';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +54,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="row end"><button className="btn btn-primary">{t('settings.save')}</button></div>
       </form>
-      <PushSettings publicKey={push.ready ? push.publicKey : null} texts={m.settings.push} />
+      <PushSettings publicKey={push.ready ? push.publicKey : null} apnsReady={push.enabled && await apnsReady(db)} texts={m.settings.push} />
     </>
   );
 }
