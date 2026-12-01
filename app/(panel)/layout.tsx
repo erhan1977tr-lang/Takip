@@ -7,7 +7,7 @@ import { roleText } from '@/lib/labels';
 import { NavLinks } from './NavLinks';
 import { BrandLogo, VersionTag } from '@/components/BrandLogo';
 import { LanguageSelect } from '@/components/LanguageSelect';
-import { SIDEBAR_INIT, SIDEBAR_SLOT, SidebarToggle } from '@/components/Sidebar';
+import { AppMenuButton, SIDEBAR_INIT, SIDEBAR_SLOT, SidebarToggle } from '@/components/Sidebar';
 import { isDemo } from '@/server/demo/accounts.js';
 import { logoutAction } from './actions';
 import { AutoRefresh } from '@/components/AutoRefresh';
@@ -81,7 +81,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       <SidebarToggle hide={t('common.sidebarHide')} show={t('common.sidebarShow')} />
       <div className="main">
         <header className="topbar">
-          <div className="topbar-brand"><BrandLogo compact /></div>
+          <div className="topbar-brand"><AppMenuButton label={t('common.sidebarShow')} /><BrandLogo compact /></div>
           <div className="who">
             <div className="avatar">{(user.name || user.email).charAt(0).toUpperCase()}</div>
             <div style={{ minWidth: 0 }}>

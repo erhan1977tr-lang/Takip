@@ -754,6 +754,25 @@ input.input-changed { background: var(--primary-soft); border-color: #6f9ad8; }
   .sidebar-edge { top: 112px !important; }
 }
 
+/* Mağaza uygulamaları (4.5.2): GKH logosunun solunda büyük ☰ menü düğmesi. Yalnızca uygulama içinde (html[data-app], app/layout.tsx)
+   ve dar ekranda görünür; tarayıcıdaki site değişmez. Uygulamada küçük "›" sekmesi ve yatay sekme şeridi gizlenir;
+   sayaçlar (kırmızı) açılır menüde görünür. */
+.app-menu-btn { display: none; }
+@media (max-width: 800px) {
+  html[data-app] .topbar-brand { display: flex; align-items: center; gap: 10px; }
+  html[data-app] .app-menu-btn {
+    display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 11px; flex-shrink: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer;
+  }
+  html[data-app] .app-menu-btn .bar { display: block; height: 2.5px; border-radius: 2px; background: var(--text); }
+  html[data-app] .app-menu-btn:active { background: var(--primary-soft); border-color: var(--primary-border); }
+  html[data-app] .sidebar-zone { display: none; }
+  /* Uygulamada menüyü kapatma: "‹" oku yerine büyük ✕ (aynı düğme, aynı davranış) */
+  html[data-app] .sidebar-hide { width: 44px; height: 44px; top: 10px; left: 218px; padding: 0; font-size: 0; border-color: var(--border); background: var(--surface); }
+  html[data-app] .sidebar-hide::before { content: '\2715'; font-size: 24px; font-weight: 700; line-height: 1; color: var(--text); }
+  html[data-app] .mobile-nav { display: none; }
+}
+
 /* teklif görünümü: uzun (Romence) sütun başlıkları iki satıra inebilir, açıklama sütunu fazla daralmaz */
 #teklif th { white-space: normal; }
 .offer-view td:nth-child(2) { min-width: 220px; }

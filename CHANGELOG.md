@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.2 — 01.12.2026 — Uygulamalarda büyük menü düğmesi (karar 338)
+- iPhone ve Android uygulamalarında GKH logosunun soluna büyük bir ☰ menü düğmesi eklendi; yan menüyü açar. Menüyü kapatan küçük "‹" oku yerine büyük bir ✕ geldi. Sol kenardaki küçük "›" sekmesi ve üstteki yatay sekme şeridi (Siparişlerim, Yeni Sipariş, Tekliflerim …) uygulamada gösterilmez; okunmamış mesaj gibi kırmızı sayaçlar açılır menüdeki satırlarda görünür.
+- Yalnızca uygulamaların içinde: iPhone uygulaması tarayıcı kimliğindeki işaretiyle, Android uygulaması açılış adresiyle tanınır. Tarayıcıdaki site ve ana ekrana eklenmiş sürüm değişmedi.
+- Yalnızca görünüm; hiçbir işlev, yetki ya da veri değişmedi. Uygulamalar canlı siteyi açtığı için mağazalara yeni paket gerekmez.
+
 ## 4.5.1 — 01.12.2026 — Giriş sayfası alt yazısı bağlantılı
 - Giriş ekranının altındaki "Developed by gkhdigital.ro and gkhdigital.com" yazısındaki iki adres artık tıklanabilir; yeni sekmede (uygulamalarda tarayıcıda) açılır. Panel alt yazısıyla aynı. Başka hiçbir işlev değişmedi.
 
