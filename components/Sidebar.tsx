@@ -15,6 +15,14 @@ export const SIDEBAR_KEY = 'gkh.sidebar.collapsed';
 export const SIDEBAR_INIT = `try{if(localStorage.getItem('${SIDEBAR_KEY}')==='1')document.documentElement.setAttribute('data-sidebar','collapsed')}catch(e){}`;
 export const SIDEBAR_SLOT = 'sidebar-activity';
 
+// Mağaza uygulamaları (4.5.2): ☰ menü düğmesi YALNIZCA uygulamanın içinde görünür, tarayıcıdaki sitede görünmez.
+//   - iPhone kabuğu: User-Agent sonunda " GKHTakipIOS/<sürüm>" (components/apns-bridge.ts ile aynı işaret)
+//   - Android (TWA): açılışta document.referrer = "android-app://ro.gkh.takip"; giriş sayfasından panele geçince
+//     referrer kaybolduğu için işaret bu sekme boyunca sessionStorage'da tutulur.
+// Sonuç <html data-app="1"> olarak CSS'e verilir; ilk boyamadan önce uygulanır (app/layout.tsx).
+export const APP_KEY = 'gkh.app';
+export const APP_INIT = `try{var a=/ GKHTakipIOS\\//.test(navigator.userAgent)||document.referrer.indexOf('android-app://ro.gkh.takip')===0;try{if(a)sessionStorage.setItem('${APP_KEY}','1');else a=sessionStorage.getItem('${APP_KEY}')==='1'}catch(e){}if(a)document.documentElement.setAttribute('data-app','1')}catch(e){}`;
+
 const narrow = () => window.matchMedia('(max-width: 800px)').matches;
 
 function toggle(open: boolean) {
@@ -51,6 +59,15 @@ export function SidebarToggle({ hide, show }: { hide: string; show: string }) {
         >›</button>
       </div>
     </>
+  );
+}
+
+/** Uygulamada GKH logosunun solundaki ☰ düğmesi: menü çekmecesini açar (yalnızca data-app="1" iken görünür, CSS) */
+export function AppMenuButton({ label }: { label: string }) {
+  return (
+    <button type="button" className="app-menu-btn" onClick={() => toggle(true)} aria-label={label} title={label}>
+      <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+    </button>
   );
 }
 
