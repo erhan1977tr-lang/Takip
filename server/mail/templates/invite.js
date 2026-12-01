@@ -1,7 +1,9 @@
 // Davet / doğrulama kodu e-postası — TR, RO, EN.
+// Davet iletisi Android uygulamasının Google Play bağlantısını da taşır (4.4.3, karar 336).
 // Hem HTML hem düz metin sürüm üretir (düz metin, spam filtreleri ve eski istemciler için önemli).
 
 import { brandedHtml } from '../layout.js';
+import { PLAY_STORE_URL } from '../../android/store.js';
 
 const STRINGS = {
   tr: {
@@ -18,6 +20,8 @@ const STRINGS = {
     button: 'Hesabı etkinleştir',
     ignore: 'Bu hesabı siz talep etmediyseniz bu e-postayı dikkate almayın; hesap etkinleşmez.',
     footer: 'Bu e-posta otomatik olarak gönderilmiştir, lütfen yanıtlamayın.',
+    app: 'Android telefonunuzda GKH TAKİP uygulamasını da kullanabilirsiniz.',
+    appLink: 'Google Play\'den indirin',
   },
   ro: {
     subject: 'Contul dumneavoastră Takip a fost creat — codul de verificare',
@@ -33,6 +37,8 @@ const STRINGS = {
     button: 'Activează contul',
     ignore: 'Dacă nu ați solicitat acest cont, ignorați acest e-mail; contul nu va fi activat.',
     footer: 'Acest e-mail a fost trimis automat, vă rugăm să nu răspundeți.',
+    app: 'Pe telefonul Android puteți folosi și aplicația GKH TAKİP.',
+    appLink: 'Descărcați din Google Play',
   },
   en: {
     subject: 'Your Takip account has been created — verification code',
@@ -48,6 +54,8 @@ const STRINGS = {
     button: 'Activate account',
     ignore: "If you didn't request this account, you can ignore this email; the account will not be activated.",
     footer: 'This email was sent automatically, please do not reply.',
+    app: 'On an Android phone you can also use the GKH TAKİP app.',
+    appLink: 'Get it on Google Play',
   },
 };
 
@@ -97,6 +105,8 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
   // İlk giriş ekranı (kod + şifre). Giriş ekranı davet bekleyen hesabı ayırt etmez (SEC-10); bağlantı doğrudan buraya gelir.
   const loginUrl = appUrl ? `${appUrl.replace(/\/+$/, '')}/setup${email ? `?email=${encodeURIComponent(email)}` : ''}` : '';
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
+  // Android uygulaması (karar 336): yalnızca davet e-postasında — e-posta değişikliği iletisine eklenmez. Bağlantı sabittir, kişiye özel değer taşımaz.
+  const playUrl = change ? '' : PLAY_STORE_URL;
 
   const text = [
     t.hello(name),
@@ -107,6 +117,7 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
     `${t.codeLabel}: ${code}`,
     t.validity(ttlHours),
     ...(loginUrl ? ['', `${t.button}: ${loginUrl}`] : []),
+    ...(playUrl ? ['', t.app, `${t.appLink}: ${playUrl}`] : []),
     '',
     t.ignore,
     '',
@@ -130,6 +141,7 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
 ${loginUrl ? `<p style="margin:22px 0 4px;text-align:center;">
   <a href="${esc(loginUrl)}" style="display:inline-block;background:#1e3a8a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:8px;">${esc(t.button)}</a>
 </p>` : ''}
+${playUrl ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.app)}<br><a href="${esc(playUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.appLink)}</a></p>` : ''}
 <div style="margin-top:22px;font-size:12px;line-height:1.5;color:#94a3b8;">
   <p style="margin:0 0 8px;">${esc(t.ignore)}</p>
   <p style="margin:0;">${esc(t.footer)}</p>
