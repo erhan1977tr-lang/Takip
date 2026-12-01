@@ -14,7 +14,7 @@ export async function AuthCard({ children, next }: { children: React.ReactNode; 
           <div className="auth-product">{t('common.product')}</div>
         </div>
         {children}
-        <div className="footer-note">Developed by gkhdigital.ro and gkhdigital.com</div>
+        <div className="footer-note">Developed by <a href="https://gkhdigital.ro" target="_blank" rel="noopener noreferrer">gkhdigital.ro</a> and <a href="https://gkhdigital.com" target="_blank" rel="noopener noreferrer">gkhdigital.com</a></div>
       </main>
     </div>
   );
