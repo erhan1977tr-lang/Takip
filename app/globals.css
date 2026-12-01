@@ -766,6 +766,9 @@ input.input-changed { background: var(--primary-soft); border-color: #6f9ad8; }
   html[data-app] .app-menu-btn span { display: block; height: 2.5px; border-radius: 2px; background: var(--text); }
   html[data-app] .app-menu-btn:active { background: var(--primary-soft); border-color: var(--primary-border); }
   html[data-app] .sidebar-zone { display: none; }
+  /* Uygulamada menüyü kapatma: "‹" oku yerine büyük ✕ (aynı düğme, aynı davranış) */
+  html[data-app] .sidebar-hide { width: 44px; height: 44px; top: 10px; left: 218px; padding: 0; font-size: 0; border-color: var(--border); background: var(--surface); }
+  html[data-app] .sidebar-hide::before { content: '\2715'; font-size: 24px; font-weight: 700; line-height: 1; color: var(--text); }
   html[data-app] .mobile-nav { padding-left: 12px; }
 }
 
