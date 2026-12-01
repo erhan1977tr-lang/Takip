@@ -3,6 +3,8 @@
 # (server/fx/bt-auto.js). Neden bu bilgisayar: BT, sunucumuzun ve veri merkezlerinin IP adreslerini engelliyor.
 # Olmazsa 10 dakikada bir, en çok 1 saat yeniden dener. Anahtar bu klasördeki anahtar.dat dosyasında, Windows'un kullanıcıya
 # bağlı şifrelemesiyle (DPAPI) durur: başka kullanıcı / bilgisayar çözemez. Günlük: bu klasördeki bt-kur.log (son 500 satır).
+# Bilgisayar uykudan geç uyandığında internet hemen bağlanmayabilir: TAKİP'e ulaşılana kadar en çok 5 dakika beklenir,
+# bağlantı hatasında gönderme 30 saniye arayla yeniden denenir (sayfa yeniden okunmaz).
 # -Once: tek deneme (elle deneme / kurulum için; yeniden deneme beklemesi yok)
 param([switch]$Once)
 $ErrorActionPreference = 'Stop'
@@ -107,6 +109,39 @@ function Get-BtPage {
   return ,([Text.Encoding]::UTF8.GetBytes('<!DOCTYPE html>' + $html))
 }
 
+# TAKİP sunucusuna (443) bağlanılabiliyor mu: internet / DNS hazır mı
+function TakipReachable {
+  $c = New-Object System.Net.Sockets.TcpClient
+  try { return ($c.ConnectAsync('takip.gkh.ro', 443).Wait(5000) -and $c.Connected) } catch { return $false } finally { $c.Dispose() }
+}
+function WaitNetwork {
+  $deadline = (Get-Date).AddMinutes(5)
+  $waited = $false
+  while (-not (TakipReachable)) {
+    if ((Get-Date) -ge $deadline) { Log 'internet 5 dakikada bağlanmadı, yine de deneniyor'; return }
+    $waited = $true
+    Start-Sleep -Seconds 15
+  }
+  if ($waited) { Log 'internet bağlandı' }
+}
+
+# Gönderme: bağlantı hatasında (HTTP yanıtı yok) 30 saniye arayla en çok 10 kez; HTTP yanıtı geldiyse hemen döner
+function Send-Page($bytes) {
+  for ($k = 1; $k -le 10; $k++) {
+    try {
+      $res = Invoke-WebRequest -Uri $Takip -Method Post -UseBasicParsing -TimeoutSec 30 -Body $bytes `
+        -ContentType 'text/html; charset=utf-8' -Headers @{ Authorization = "Bearer $Token" }
+      return @{ Ok = $true; Content = $res.Content }
+    } catch {
+      $e = ErrText $_
+      if ($e.Code -or $k -eq 10) { return @{ Ok = $false; Err = $e } }
+      Log "TAKİP'e bağlanılamadı ($k/10), 30 saniye sonra yeniden: $($_.Exception.Message)"
+      Start-Sleep -Seconds 30
+    }
+  }
+}
+
+WaitNetwork
 for ($i = 1; $i -le $Tries; $i++) {
   $bytes = $null
   try {
@@ -115,17 +150,15 @@ for ($i = 1; $i -le $Tries; $i++) {
     Log "deneme ${i}: BT sayfası alınamadı: $($_.Exception.Message)"
   }
   if ($bytes) {
-    try {
-      $res = Invoke-WebRequest -Uri $Takip -Method Post -UseBasicParsing -TimeoutSec 30 -Body $bytes `
-        -ContentType 'text/html; charset=utf-8' -Headers @{ Authorization = "Bearer $Token" }
-      Log "deneme ${i}: TAKİP yanıtı $($res.Content)"
+    $r = Send-Page $bytes
+    if ($r.Ok) {
+      Log "deneme ${i}: TAKİP yanıtı $($r.Content)"
       exit 0
-    } catch {
-      $e = ErrText $_
-      Log "deneme ${i}: TAKİP reddetti: $($e.Text)"
-      # Anahtar yanlış / otomatik okuma kapalı: yeniden denemenin anlamı yok
-      if ($e.Code -eq 401 -or $e.Code -eq 409) { exit 2 }
     }
+    $e = $r.Err
+    Log "deneme ${i}: TAKİP reddetti: $($e.Text)"
+    # Anahtar yanlış / otomatik okuma kapalı: yeniden denemenin anlamı yok
+    if ($e.Code -eq 401 -or $e.Code -eq 409) { exit 2 }
   }
   if ($i -lt $Tries) { Start-Sleep -Seconds $WaitSec }
 }
