@@ -4,6 +4,9 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.1 — 01.12.2026 — Giriş sayfası alt yazısı bağlantılı
+- Giriş ekranının altındaki "Developed by gkhdigital.ro and gkhdigital.com" yazısındaki iki adres artık tıklanabilir; yeni sekmede (uygulamalarda tarayıcıda) açılır. Panel alt yazısıyla aynı. Başka hiçbir işlev değişmedi.
+
 ## 4.5.0 — 01.12.2026 — iPhone uygulaması bildirimleri (karar 337)
 - App Store'daki GKH TAKİP uygulaması için Apple bildirimleri (APNs) eklendi. Zile düşen bildirimler, uygulamada "Bu cihazda bildirimleri aç" diyen kullanıcıların iPhone'una da gider. Metin aynıdır: başlık + sipariş no; tutar, fiyat ve not içeriği yazmaz. Bildirime dokununca ilgili sayfa açılır.
 - Ayarlar → Entegrasyonlar'a "iPhone uygulaması bildirimleri (Apple)" kartı eklendi: Key ID, Team ID, uygulama kimliği ve anahtar dosyasının (.p8) içeriği yalnızca buradan girilir. Anahtar şifreli saklanır, bir daha gösterilmez, denetim kaydına yazılmaz. Kart doldurulana kadar hiçbir şey değişmez.
