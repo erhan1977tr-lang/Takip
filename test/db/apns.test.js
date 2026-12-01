@@ -246,10 +246,10 @@ dbTest('Apple kesintisi tarayıcı bildirimlerini geciktirmez: bekletilen iPhone
   const sub = { endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`, keys: { p256dh: ua.getPublicKey('base64url'), auth: crypto.randomBytes(16).toString('base64url') } };
   assert.equal((await p.saveSubscription(db, { user: U.a2, subscription: sub })).ok, true);
   const t0 = Date.now();
-  // Önce iki iPhone satırı (eski), sonra tarayıcı kullanıcısının satırı
-  const i1 = await note(U.a1, { createdAt: new Date(t0 - 3000) });
-  const i2 = await note(U.a1, { createdAt: new Date(t0 - 2000) });
-  const w = await note(U.a2, { createdAt: new Date(t0 - 1000) });
+  // Önce iki iPhone satırı, sonra tarayıcı kullanıcısının satırı (cihaz kaydından SONRA oluşmuş bildirimler)
+  const i1 = await note(U.a1, { createdAt: new Date(t0 + 1000) });
+  const i2 = await note(U.a1, { createdAt: new Date(t0 + 2000) });
+  const w = await note(U.a2, { createdAt: new Date(t0 + 3000) });
   const calls = [];
   const fetchImpl = async (url) => { calls.push(String(url)); return new Response(null, { status: 201 }); };
   const f = await fakeApns(503);
