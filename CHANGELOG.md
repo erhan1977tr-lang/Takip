@@ -7,6 +7,7 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 ## 4.5.5 — 02.12.2026 — App Store rozeti (karar 340)
 - Giriş ekranında Google Play rozetinin altına Apple'ın resmî "App Store'dan indirin" rozeti eklendi; GKH TAKİP'in App Store sayfasını yeni sekmede açar. Rozet arayüz diline göre Türkçe ya da Romence; kurulu uygulamanın içinde görünmez, iPhone tarayıcısında görünür.
 - Davet e-postasına Google Play bağlantısının altına App Store bağlantısı eklendi (Türkçe, Romence, İngilizce). E-posta adresi değişikliği iletisi değişmedi.
+- Test: denetimci şifre belirleme uçtan uca testindeki zamanlama yarışı giderildi (her deneme temiz adresten başlar); uygulama davranışı değişmedi.
 - Başka hiçbir işlev değişmedi.
 
 ## 4.5.4 — 02.12.2026 — Bedelsiz satırlar proformada görünür (karar 339)
