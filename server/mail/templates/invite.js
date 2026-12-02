@@ -5,6 +5,7 @@
 import { brandedHtml } from '../layout.js';
 import { PLAY_STORE_URL } from '../../android/store.js';
 import { APP_STORE_URL } from '../../ios/store.js';
+import { appBlock } from './mobile-app.js';
 
 const STRINGS = {
   tr: {
@@ -116,6 +117,8 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
   const playUrl = change ? '' : PLAY_STORE_URL;
   // iPhone uygulaması (karar 340): aynı kural — yalnızca davet e-postasında, sabit bağlantı.
   const iosUrl = change ? '' : APP_STORE_URL;
+  // 4.5.9: TR / RO davetinde mağaza bağlantıları müşteri duyurusuyla AYNI blokta (bildirimleri açma uyarısıyla); EN eski satırlar
+  const block = !change && (lang === 'tr' || lang === 'ro') ? appBlock(lang) : null;
 
   const text = [
     t.hello(name),
@@ -126,8 +129,9 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
     `${t.codeLabel}: ${code}`,
     t.validity(ttlHours),
     ...(loginUrl ? ['', `${t.button}: ${loginUrl}`] : []),
-    ...(playUrl ? ['', t.app, `${t.appLink}: ${playUrl}`] : []),
-    ...(iosUrl ? ['', t.iosApp, `${t.iosLink}: ${iosUrl}`] : []),
+    ...(block ? ['', ...block.text] : []),
+    ...(!block && playUrl ? ['', t.app, `${t.appLink}: ${playUrl}`] : []),
+    ...(!block && iosUrl ? ['', t.iosApp, `${t.iosLink}: ${iosUrl}`] : []),
     '',
     t.ignore,
     '',
@@ -151,8 +155,9 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
 ${loginUrl ? `<p style="margin:22px 0 4px;text-align:center;">
   <a href="${esc(loginUrl)}" style="display:inline-block;background:#1e3a8a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:8px;">${esc(t.button)}</a>
 </p>` : ''}
-${playUrl ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.app)}<br><a href="${esc(playUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.appLink)}</a></p>` : ''}
-${iosUrl ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.iosApp)}<br><a href="${esc(iosUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.iosLink)}</a></p>` : ''}
+${block ? block.html : ''}
+${!block && playUrl ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.app)}<br><a href="${esc(playUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.appLink)}</a></p>` : ''}
+${!block && iosUrl ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.iosApp)}<br><a href="${esc(iosUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.iosLink)}</a></p>` : ''}
 <div style="margin-top:22px;font-size:12px;line-height:1.5;color:#94a3b8;">
   <p style="margin:0 0 8px;">${esc(t.ignore)}</p>
   <p style="margin:0;">${esc(t.footer)}</p>

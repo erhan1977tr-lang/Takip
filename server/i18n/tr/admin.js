@@ -557,7 +557,7 @@ export default {
   },
   announce: {
     title: 'Müşterilere bilgi e-postası',
-    intro: 'TAKİP\'i telefonda ana ekrana ekleme ve telefon bildirimlerini açma duyurusu. Bir kez gönderilir; her müşteri firmasının mali belge (fatura bildirim) adresine, her zaman Romence.',
+    intro: 'GKH TAKİP mobil uygulaması (Google Play ve App Store) duyurusu: uygulamayı indirme ve indirdikten sonra bildirimleri açma. Bir kez gönderilir; her müşteri firmasının mali belge (fatura bildirim) adresine, her zaman Romence.',
     recipientsTitle: 'Alıcılar',
     recipients: 'Alıcı: {total} adres (tümü Romence)',
     recipientsRule: 'Her firmanın fatura e-postası; yoksa firma e-postası (proforma ve fatura e-postalarının gittiği adres). Firma başına bir e-posta; aynı adres birden çok firmada geçiyorsa bir kez. Yalnızca panele girebilen kullanıcısı olan firmalar. Dil: her zaman Romence.',

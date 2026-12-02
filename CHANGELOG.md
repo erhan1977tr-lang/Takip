@@ -4,6 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.9 — 02.12.2026 — Mobil uygulama duyurusu + davet e-postasında aynı blok (karar 343)
+- Yönetici → Duyuru sayfası artık yeni duyuruyu hazırlar: GKH TAKİP uygulaması Google Play ve App Store'da; en önemli kısım turuncu kutudaki "indirdikten sonra bildirimleri açın" uyarısı ve 5 kısa adım. Duyuru her zaman Romence; firma başına bir e-posta, mali belge adresine. Duyuru yalnızca yönetici "Kuyruğa al" dediğinde gider.
+- Yeni müşterinin davet (şifre belirleme) e-postası, Türkçe ve Romence, aynı bloğu taşır: iki mağaza düğmesi + bildirim uyarısı. Kod ve "Hesabı etkinleştir" düğmesi değişmedi; İngilizce davet ve e-posta değişikliği iletisi değişmedi.
+- Eski (ana ekrana ekleme) duyurusu gönderilmiş durumda; kuyrukta kalmış eski bir satır olursa kendi eski metniyle gider.
+- Başka hiçbir işlev değişmedi.
+
 ## 4.5.8 — 02.12.2026 — Yönetici müşteri fiyatını 0 girip gönderebilir (karar 341)
 - Yönetici fiyat onayında ("Onayla ve müşteriye gönder") ya da teklif güncellemede müşteri fiyatına 0 yazdığında "satırın fiyatı boş" uyarısı çıkıp teklif gönderilemiyordu. 4.3.1'de sunucu kuralı 0'ı kabul ediyordu, ama formun ön denetimi 0'ı hâlâ boş sayıyordu; artık aynı kural uygulanır: 0 geçerli fiyattır, yalnızca boş kutu eksiktir.
 - Satışın yöneticiye gönderirken girdiği satış fiyatında kural değişmedi (0 eksiktir, satır bedelsiz işaretlenmeli). Fatura, proforma ve diğer tüm işlevler değişmedi.

@@ -82,7 +82,8 @@ test('rozet metinleri iki dilde; Apple ticari marka satırı var', () => {
 });
 
 test('davet e-postası: üç dilde App Store bağlantısı Play bağlantısının altında, resim yok', () => {
-  for (const [lang, label] of [['tr', "App Store'dan indirin"], ['ro', 'Descărcați din App Store'], ['en', 'Download on the App Store']]) {
+  // tr / ro: ortak uygulama bloğu (4.5.9, karar 343) — "… (iPhone): bağlantı"; en: eski metin satırı
+  for (const [lang, label] of [['tr', "App Store'dan indir (iPhone)"], ['ro', 'Descărcați din App Store (iPhone)'], ['en', 'Download on the App Store']]) {
     const m = renderInviteEmail({ code: '482913', name: 'Ali', language: lang, appUrl: 'https://takip.example', email: 'ali@ornek.ro' });
     assert.ok(m.text.includes(`${label}: ${APP_STORE_URL}`), `${lang}: düz metin`);
     assert.ok(m.html.includes(`href="${APP_STORE_URL}"`), `${lang}: HTML`);

@@ -3,9 +3,8 @@ import { requirePermission } from '@/lib/auth/session';
 import { actorOf } from '@/lib/actor';
 import { getT, type MsgKey } from '@/lib/i18n';
 import { fmtDateTime } from '@/lib/format';
-import { getEnv } from '@/lib/env';
 import { ANNOUNCEMENT_TZ, announcementStatus, defaultSendAt } from '@/server/push/announce.js';
-import { renderAnnouncementPwa } from '@/server/mail/templates/announcement-pwa.js';
+import { renderAnnouncementApp } from '@/server/mail/templates/mobile-app.js';
 import { queueAnnouncementAction, rescheduleAnnouncementAction } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +28,7 @@ export default async function AnnouncementPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const st = await announcementStatus(db, await actorOf(user));
   if (!st.ok) return null;
-  const appUrl = getEnv().APP_URL || '';
-  const previews = (['ro'] as const).map((lang) => ({ lang, mail: renderAnnouncementPwa({ lang, name: null, appUrl }) }));
+  const previews = (['ro'] as const).map((lang) => ({ lang, mail: renderAnnouncementApp({ lang }) }));
   const errKey = sp.error ? ERR[sp.error] : undefined;
   const def = defaultSendAt();
   // Gönderim zamanı her zaman Romanya saatiyle gösterilir (ayardan bağımsız)
