@@ -4,6 +4,7 @@
 
 import { brandedHtml } from '../layout.js';
 import { PLAY_STORE_URL } from '../../android/store.js';
+import { APP_STORE_URL } from '../../ios/store.js';
 
 const STRINGS = {
   tr: {
@@ -22,6 +23,8 @@ const STRINGS = {
     footer: 'Bu e-posta otomatik olarak gönderilmiştir, lütfen yanıtlamayın.',
     app: 'Android telefonunuzda GKH TAKİP uygulamasını da kullanabilirsiniz.',
     appLink: 'Google Play\'den indirin',
+    iosApp: 'iPhone\'da da kullanabilirsiniz:',
+    iosLink: 'App Store\'dan indirin',
   },
   ro: {
     subject: 'Contul dumneavoastră Takip a fost creat — codul de verificare',
@@ -39,6 +42,8 @@ const STRINGS = {
     footer: 'Acest e-mail a fost trimis automat, vă rugăm să nu răspundeți.',
     app: 'Pe telefonul Android puteți folosi și aplicația GKH TAKİP.',
     appLink: 'Descărcați din Google Play',
+    iosApp: 'Pe iPhone o puteți folosi de asemenea:',
+    iosLink: 'Descărcați din App Store',
   },
   en: {
     subject: 'Your Takip account has been created — verification code',
@@ -56,6 +61,8 @@ const STRINGS = {
     footer: 'This email was sent automatically, please do not reply.',
     app: 'On an Android phone you can also use the GKH TAKİP app.',
     appLink: 'Get it on Google Play',
+    iosApp: 'On an iPhone you can use it too:',
+    iosLink: 'Download on the App Store',
   },
 };
 
@@ -107,6 +114,8 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
   // Android uygulaması (karar 336): yalnızca davet e-postasında — e-posta değişikliği iletisine eklenmez. Bağlantı sabittir, kişiye özel değer taşımaz.
   const playUrl = change ? '' : PLAY_STORE_URL;
+  // iPhone uygulaması (karar 340): aynı kural — yalnızca davet e-postasında, sabit bağlantı.
+  const iosUrl = change ? '' : APP_STORE_URL;
 
   const text = [
     t.hello(name),
@@ -118,6 +127,7 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
     t.validity(ttlHours),
     ...(loginUrl ? ['', `${t.button}: ${loginUrl}`] : []),
     ...(playUrl ? ['', t.app, `${t.appLink}: ${playUrl}`] : []),
+    ...(iosUrl ? ['', t.iosApp, `${t.iosLink}: ${iosUrl}`] : []),
     '',
     t.ignore,
     '',
@@ -142,6 +152,7 @@ ${loginUrl ? `<p style="margin:22px 0 4px;text-align:center;">
   <a href="${esc(loginUrl)}" style="display:inline-block;background:#1e3a8a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:8px;">${esc(t.button)}</a>
 </p>` : ''}
 ${playUrl ? `<p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.app)}<br><a href="${esc(playUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.appLink)}</a></p>` : ''}
+${iosUrl ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;">${esc(t.iosApp)}<br><a href="${esc(iosUrl)}" style="color:#1e3a8a;font-weight:bold;">${esc(t.iosLink)}</a></p>` : ''}
 <div style="margin-top:22px;font-size:12px;line-height:1.5;color:#94a3b8;">
   <p style="margin:0 0 8px;">${esc(t.ignore)}</p>
   <p style="margin:0;">${esc(t.footer)}</p>

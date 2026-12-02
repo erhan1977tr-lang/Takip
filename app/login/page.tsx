@@ -8,6 +8,7 @@ import { AuthCard } from '../AuthCard';
 import { loginAction } from './actions';
 import { DEMO_ACCOUNTS, isDemo } from '@/server/demo/accounts.js';
 import { PlayBadge } from '@/components/PlayBadge';
+import { AppStoreBadge } from '@/components/AppStoreBadge';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +51,7 @@ export default async function LoginPage({
       <p className="muted" style={{ textAlign: 'center', marginTop: 16 }}>{t('auth.login.noAccount')}</p>
       {/* Android uygulaması (karar 336): kurulu uygulamada ve iPhone'da CSS ile gizli */}
       <PlayBadge locale={locale} alt={t('auth.login.playAlt')} legal={t('auth.login.playLegal')} />
+      <AppStoreBadge locale={locale} alt={t('auth.login.appStoreAlt')} legal={t('auth.login.appStoreLegal')} />
       {isDemo() && (
         <div className="alert alert-warn demo-accounts" style={{ marginTop: 16, marginBottom: 0 }}>
           <b>{t('auth.login.demoTitle')}</b> {t('auth.login.demoIntro')}

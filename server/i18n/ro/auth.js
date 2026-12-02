@@ -16,6 +16,8 @@ export default {
     demoPassword: 'Parola se află în fișierul DEMO-GIRIS.txt din mediul demo.',
     playAlt: 'Descarcă de pe Google Play',
     playLegal: 'Google Play și sigla Google Play sunt mărci comerciale ale Google LLC.',
+    appStoreAlt: 'Descarcă din App Store',
+    appStoreLegal: 'Apple și sigla Apple sunt mărci comerciale ale Apple Inc., înregistrate în SUA și în alte țări. App Store este marcă de serviciu a Apple Inc.',
   },
   setup: {
     step1Title: 'Activați-vă contul',
