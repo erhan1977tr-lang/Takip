@@ -767,6 +767,11 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - **Rozet:** Apple'ın resmî "Download on the App Store" SVG dosyaları (TR, RO), değiştirilmeden (`assets/appstore/`). Dil arayüz dilini izler (tr → TR, diğer → RO). Yalnızca giriş ekranında, Google Play rozetinin altında; ticari marka satırıyla. Kurulu uygulamada (mağaza uygulaması / ana ekran) gizlenir; iPhone tarayıcısında görünür.
 - **Davet e-postası:** Google Play satırının altına App Store metin bağlantısı (üç dil); yalnızca davet e-postasında, e-posta değişikliği iletisinde yok. E-postaya resim eklenmez (tek resim kurum logosu).
 
+## 342. Mağaza rozetleri yan yana (02.12.2026, 4.5.7)
+Ürün sahibi: "Bu kart genişliğini bozmadan bu rozetleri yan yana koyalım; böylece sayfa çok aşağıya doğru gitmemiş olur."
+- Yalnızca görünüm: giriş ekranında iki rozet `.store-badges` esnek kutusunda tek satırda; `.play-store` / `.app-store` `display: contents`, marka notları (`order: 1`, tam genişlik) rozetlerin altında. Kart genişliği değişmez; dar ekranda rozetler alt alta iner.
+- Gizleme kuralları (kurulu uygulama, iPhone'da Play) aynen geçerli; gizlenen rozet notuyla kaybolur, kalan ortalanır. Bağlantılar, rozet dosyaları, davet e-postası değişmedi.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

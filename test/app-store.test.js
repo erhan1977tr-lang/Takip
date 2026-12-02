@@ -101,3 +101,21 @@ test('e-posta adresi değişikliği iletisinde App Store bağlantısı yok', () 
     assert.doesNotMatch(m.text + m.html, /apps\.apple|App Store/);
   }
 });
+
+test('rozetler yan yana (karar 342): ortak kutu, marka notları altta, gizleme kuralları display: contents\'ten sonra', () => {
+  const login = read('app/login/page.tsx');
+  const box = login.indexOf('<div className="store-badges" data-store-badges>');
+  const play = login.indexOf('<PlayBadge ');
+  const apple = login.indexOf('<AppStoreBadge ');
+  const end = login.indexOf('</div>', apple);
+  assert.ok(box > 0 && box < play && play < apple && apple < end, 'iki rozet aynı kutuda, Play önce');
+  const css = read('app/globals.css');
+  assert.match(css, /\.store-badges \{ display: flex; flex-wrap: wrap; justify-content: center;/);
+  for (const k of ['play', 'app-store']) {
+    const box = k === 'play' ? 'play-store' : 'app-store';
+    const contents = css.indexOf(`.${box} { display: contents; }`);
+    const hide = css.indexOf(`{ .${box} { display: none; } }`);
+    assert.ok(contents > 0 && hide > contents, `${box}: gizleme kuralı sonra gelir`);
+    assert.match(css, new RegExp(`\\.${k === 'play' ? 'play-legal' : 'app-store-legal'} \\{ order: 1; flex-basis: 100%;`));
+  }
+});

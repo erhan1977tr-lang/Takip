@@ -1176,6 +1176,8 @@ Decided by the product owner on 2026-09-29. Details and rationale: `docs/decisio
 
 198. **App Store badge + link (4.5.5, decisions.md #340).** Same rules as the Play badge (item 194): one source `server/ios/store.js` (`APP_STORE_URL` = `https://apps.apple.com/app/id6841394854`, `appStoreBadgeLang`). Login page only, right under `PlayBadge`: `components/AppStoreBadge.tsx` with Apple's official SVG badges `assets/appstore/app-store-badge-{tr,ro}.svg`, files UNMODIFIED, statically imported, sized by CSS only (`.app-store-badge img` height 46px), trademark line `auth.login.appStoreLegal`. Hidden in installed apps (`display-mode` standalone / fullscreen / minimal-ui and `html[data-app]`), shown on iPhone browsers. Invite e-mail: a TEXT App Store link under the Play link (purpose `invite` only; tr / ro / en); no image. Tests: `test/app-store.test.js`.
 
+200. **Store badges side by side (4.5.7, decisions.md #342).** Display only: on the login page `PlayBadge` and `AppStoreBadge` sit inside `.store-badges` (flex, wrap, centred); `.play-store` / `.app-store` are `display: contents` and the trademark lines (`order: 1`, `flex-basis: 100%`) go below both badges. Card width unchanged; badges wrap on narrow screens. The hide rules of items 194 / 198 must stay AFTER the `display: contents` rules (same specificity). Tests: `test/app-store.test.js`.
+
 ## Repository conventions
 - Stack: Next.js 15 (App Router, server actions) + Prisma 6 + PostgreSQL 17, Node ≥ 20.9. Pure domain rules live in `server/**/*.js` (plain ESM, unit-tested with `node --test`); Next-bound code in `lib/`, `app/`.
 - UI strings only via `server/i18n/{tr,ro}/*.js` — never hard-code visible text. Both locales must have the same keys (enforced by `test/i18n.test.js`).
