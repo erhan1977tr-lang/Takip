@@ -292,6 +292,14 @@ dialog.modal::backdrop { background: rgba(22, 28, 38, .42); }
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .play-store { display: none; } }
 /* iPhone / iPad (yalnızca iOS tarayıcıları bu özelliği tanır): Android uygulaması kurulamaz */
 @supports (-webkit-touch-callout: none) { .play-store { display: none; } }
+/* App Store rozeti (karar 339): Google Play rozetinin altında. Resmî SVG boşluksuzdur; görünen yüksekliği Play rozetiyle eşitlenir. */
+.app-store { margin-top: 10px; text-align: center; }
+.app-store-badge { display: inline-block; line-height: 0; }
+.app-store-badge img { display: block; height: 46px; width: auto; max-width: 100%; }
+.app-store-legal { margin: 4px 0 0; font-size: var(--fs-meta); color: var(--faint); }
+/* Kurulu uygulamada (mağaza uygulaması ya da ana ekrana eklenen site) rozet gereksizdir; iPhone tarayıcısında görünür */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .app-store { display: none; } }
+html[data-app] .app-store { display: none; }
 
 /* ---------- 7 · panel iskeleti ---------- */
 /* Tüm roller aynı iskeleti kullanır: app/(panel)/layout.tsx (menü öğeleri rolün yetkisinden gelir) */

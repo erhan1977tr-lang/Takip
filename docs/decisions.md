@@ -755,6 +755,12 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Uygulama tanıma yalnızca görünüm içindir: iPhone kabuğu User-Agent'taki ` GKHTakipIOS/` işareti, Android (TWA) açılıştaki `android-app://ro.gkh.takip` referrer'ı (sekme boyunca `sessionStorage`). Ana ekrana eklenmiş web sürümü uygulama sayılmaz. `<html data-app="1">` hiçbir yetki ya da veri kararına girmez.
 - Mağazalara yeni paket gerekmez; değişiklik canlı siteyle gelir.
 
+## 339. App Store rozeti ve bağlantısı (02.12.2026, 4.5.3)
+Ürün sahibi: iPhone uygulaması App Store'da yayında; rozet ve bağlantı Google Play rozetinin altına eklensin, başka hiçbir işleve dokunulmasın.
+- **Bağlantı sabittir:** `https://apps.apple.com/app/id6841394854` (`server/ios/store.js`); yalnızca uygulama numarasını taşır, kişisel veri / izleme parametresi yok.
+- **Rozet:** Apple'ın resmî "Download on the App Store" SVG dosyaları (TR, RO), değiştirilmeden (`assets/appstore/`). Dil arayüz dilini izler (tr → TR, diğer → RO). Yalnızca giriş ekranında, Google Play rozetinin altında; ticari marka satırıyla. Kurulu uygulamada (mağaza uygulaması / ana ekran) gizlenir; iPhone tarayıcısında görünür.
+- **Davet e-postası:** Google Play satırının altına App Store metin bağlantısı (üç dil); yalnızca davet e-postasında, e-posta değişikliği iletisinde yok. E-postaya resim eklenmez (tek resim kurum logosu).
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |
