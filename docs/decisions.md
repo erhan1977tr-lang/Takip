@@ -755,7 +755,7 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Uygulama tanıma yalnızca görünüm içindir: iPhone kabuğu User-Agent'taki ` GKHTakipIOS/` işareti, Android (TWA) açılıştaki `android-app://ro.gkh.takip` referrer'ı (sekme boyunca `sessionStorage`). Ana ekrana eklenmiş web sürümü uygulama sayılmaz. `<html data-app="1">` hiçbir yetki ya da veri kararına girmez.
 - Mağazalara yeni paket gerekmez; değişiklik canlı siteyle gelir.
 
-## 339. Bedelsiz / 0 fiyatlı ürün yalnızca proformada (02.12.2026, 4.5.3)
+## 339. Bedelsiz / 0 fiyatlı ürün yalnızca proformada (02.12.2026, 4.5.3 + 4.5.4)
 Ürün sahibi: "Müşteriye bedelsiz veya 0 fiyatlı ürün varsa yalnızca proformada görünsün, final faturasında görünmesin. Kural."
 - Tek kural: cam gruplamasında `skipZero` (`INVOICE_GROUPS`, `server/glass/billing.js`) — yalnızca nihai fatura (`invoiceLines`) ve onaylı yüklemeden müşteri faturasının kapsam / dizin hesapları (`orderInvoiceLines`, `commercialScope`, `invoiceScope` → `NO_LINES`) kullanır. Profil: `invoiceDocumentLines` (`server/profile/fgo-jobs.js`), yalnızca fatura.
 - Ürün sahibi (aynı gün): "Bedelsiz kutusu işaretli satırlar proformada da görünsün." Proforma (sipariş ve müşteri partisi) `PROFORMA_GROUPS` (`showFree`) ile gruplar: `free` satır 0 fiyatla yazılır, 0 fiyatlı cam kendi 0 satırında (aynı adlı fiyatlı camla birleşmez). Tümü 0 olan sipariş 0 tutarlı belgeye girmez (`NO_PRICES` / "Teklifte fiyatlı cam satırı yok", eskisi gibi). Yükleme dökümü ve kârlılık değişmez. Profilde `free` yok; profil proforması değişmez.
