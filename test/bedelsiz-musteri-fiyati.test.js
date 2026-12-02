@@ -107,3 +107,16 @@ test('yapı: satış işareti görmez (bedelsiz görür), müşteri ve denetimci
   assert.match(tr, /factoryFree: 'fabrikadan bedelsiz'/);
   assert.match(ro, /factoryFree: 'gratuit de la fabrică'/);
 });
+
+// 4.5.5: formun ön denetimi (saveOfferAction → finalProblem) yönetici onayı / güncellemede müşteri fiyatı 0'ı kabul eder
+test('saveOfferAction ön denetimi: yönetici müşteri fiyatı 0 geçerli, satış fiyatı 0 eksik', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../app/(panel)/siparisler/[id]/actions.ts', import.meta.url), 'utf8');
+  assert.match(src, /offerProblems\(lines, \{ zeroPriceOk \}\)/);
+  assert.match(src, /intent === 'submit' \? finalProblem\(lines, m\)\s/);
+  assert.match(src, /finalProblem\(atOfferPrice\(lines\) as LineInput\[\], m, true\)/);
+  const { offerProblems, atOfferPrice } = await import('../server/orders/rules.js');
+  const lines = [{ kind: 'CAM', description: 'Cam', enMm: 1000, boyMm: 1000, adet: 1, unit: 'm2', unitPrice: '50.00', offerPrice: '0.00', free: false }];
+  assert.deepEqual(offerProblems(atOfferPrice(lines), { zeroPriceOk: true }), []);
+  assert.equal(offerProblems(atOfferPrice(lines))[0].code, 'missing_prices');
+});
