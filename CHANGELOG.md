@@ -4,7 +4,7 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
-## 4.5.5 — 02.12.2026 — Yönetici müşteri fiyatını 0 girip gönderebilir (karar 334 düzeltmesi)
+## 4.5.6 — 02.12.2026 — Yönetici müşteri fiyatını 0 girip gönderebilir (karar 334 düzeltmesi)
 - Yönetici fiyat onayında ("Onayla ve müşteriye gönder") ya da teklif güncellemede müşteri fiyatına 0 yazdığında "satırın fiyatı boş" uyarısı çıkıp teklif gönderilemiyordu. 4.3.1'de sunucu kuralı 0'ı kabul ediyordu, ama formun ön denetimi 0'ı hâlâ boş sayıyordu; artık aynı kural uygulanır: 0 geçerli fiyattır, yalnızca boş kutu eksiktir.
 - Satışın yöneticiye gönderirken girdiği satış fiyatında kural değişmedi (0 eksiktir, satır bedelsiz işaretlenmeli). Fatura, proforma ve diğer tüm işlevler değişmedi.
 
