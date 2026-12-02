@@ -283,20 +283,24 @@ dialog.modal::backdrop { background: rgba(22, 28, 38, .42); }
 .steps div.on { background: var(--primary); }
 .code-input { text-align: center; font-size: 22px; letter-spacing: .5em; font-family: var(--font-mono); }
 .footer-note { text-align: center; font-size: var(--fs-meta); color: var(--faint); margin-top: 20px; }
-/* Google Play rozeti (karar 336): yalnızca giriş ekranı. Resmî görsel kendi boşluğunu taşır (646 × 250); kırpılmaz, renklendirilmez. */
-.play-store { margin-top: 14px; text-align: center; }
+/* Mağaza rozetleri (karar 336, 340; yan yana — karar 342): yalnızca giriş ekranı. İki rozet tek satırda, marka notları ikisinin altında.
+   .play-store / .app-store kutusu düzende yer tutmaz (display: contents); rozetler ve notlar .store-badges esnek kutusunun öğeleridir.
+   Gizlenen rozet (aşağıdaki kurallar) notuyla birlikte kaybolur, kalan rozet ortalanır. Dar ekranda rozetler alt alta iner. */
+.store-badges { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 6px; margin-top: 14px; text-align: center; }
+/* Google Play rozeti: resmî görsel kendi boşluğunu taşır (646 × 250); kırpılmaz, renklendirilmez. */
+.play-store { display: contents; }
 .play-badge { display: inline-block; width: 176px; max-width: 100%; line-height: 0; border-radius: var(--radius-sm); }
 .play-badge img { display: block; width: 100%; height: auto; }
-.play-legal { margin: 0; font-size: var(--fs-meta); color: var(--faint); }
+.play-legal { order: 1; flex-basis: 100%; margin: 4px 0 0; font-size: var(--fs-meta); color: var(--faint); }
 /* Kurulu uygulamada (Play'den kurulan uygulama ya da ana ekrana eklenen site) rozet gereksizdir */
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .play-store { display: none; } }
 /* iPhone / iPad (yalnızca iOS tarayıcıları bu özelliği tanır): Android uygulaması kurulamaz */
 @supports (-webkit-touch-callout: none) { .play-store { display: none; } }
-/* App Store rozeti (karar 340): Google Play rozetinin altında. Resmî SVG boşluksuzdur; görünen yüksekliği Play rozetiyle eşitlenir. */
-.app-store { margin-top: 10px; text-align: center; }
+/* App Store rozeti: resmî SVG boşluksuzdur; görünen yüksekliği Play rozetiyle eşitlenir. */
+.app-store { display: contents; }
 .app-store-badge { display: inline-block; line-height: 0; }
 .app-store-badge img { display: block; height: 46px; width: auto; max-width: 100%; }
-.app-store-legal { margin: 4px 0 0; font-size: var(--fs-meta); color: var(--faint); }
+.app-store-legal { order: 1; flex-basis: 100%; margin: 4px 0 0; font-size: var(--fs-meta); color: var(--faint); }
 /* Kurulu uygulamada (mağaza uygulaması ya da ana ekrana eklenen site) rozet gereksizdir; iPhone tarayıcısında görünür */
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .app-store { display: none; } }
 html[data-app] .app-store { display: none; }
