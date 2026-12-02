@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeKeyOf, batchFgoLines, batchText, cleanDays, coverageOf, planOrder } from '../server/glass/batch.js';
-import { billingState, glassDocLines } from '../server/glass/billing.js';
+import { billingState, glassDocLines, PROFORMA_GROUPS } from '../server/glass/billing.js';
 
 const offer = (over = {}) => ({
   id: 'of1', status: 'GONDERILDI', currency: 'EUR',
@@ -21,11 +21,13 @@ test('sipariş planı: satırlar faturanın düzeninde (karar 323 — CNC ve san
   assert.equal(p.reason, null);
   assert.deepEqual(p.lines.map(({ name, unit, qty, price, amount }) => ({ name, unit, qty, price, amount })), [
     { name: 'Comanda ABC001 — Sticlă securizată 10 mm', unit: 'mp', qty: 3, price: 68.33, amount: 205 },
+    // 4.5.3 (karar 339): "bedelsiz" cam proformada 0 tutarlı kendi satırında görünür (nihai faturada yazılmaz)
+    { name: 'Comanda ABC001 — Gratuit', unit: 'mp', qty: 0.25, price: 0, amount: 0 },
   ]);
   assert.equal(p.subtotal, 205);
   assert.deepEqual([p.day, p.offerId, p.currency], ['2026-10-16', 'of1', 'EUR']);
   // Aynı hesap: sipariş proformasının (ve faturanın) satırları (ad dışında) birebir
-  assert.deepEqual(p.lines.map((l) => [l.unit, l.qty, l.amount]), glassDocLines(offer(), 1, 0).map((l) => [l.unit, l.qty, l.eurTotal]));
+  assert.deepEqual(p.lines.map((l) => [l.unit, l.qty, l.amount]), glassDocLines(offer(), 1, 0, PROFORMA_GROUPS).map((l) => [l.unit, l.qty, l.eurTotal]));
   assert.ok(!JSON.stringify(p).includes('"30"') && !JSON.stringify(p).includes('unitPrice'), 'satış (fabrika) fiyatı kopyaya girmez');
 });
 

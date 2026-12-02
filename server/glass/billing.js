@@ -82,24 +82,30 @@ export const sentOffer = (order) => order.offers?.find((o) => o.status === 'GOND
  * ortalanmaz); eklenen işlemler yine ait olduğu cam satırının grubuna gider. Fatura bu seçeneği kullanmaz.
  * includeFree (yalnızca muhasebede maliyet, karar 89): "bedelsiz" satır da kendi fiyatıyla sayılır — müşteriye bedelsiz
  * verilen camın fabrika maliyeti sıfır değildir. Fatura, proforma ve döküm bu seçeneği kullanmaz (bedelsiz satır yazılmaz).
+ * showFree (yalnızca PROFORMA — ürün sahibinin kuralı, 4.5.3): "bedelsiz" satır 0 fiyatla yazılır; müşteri fiyatı 0 olan cam,
+ * aynı adlı fiyatlı camla birleşmez, kendi 0 tutarlı satırında görünür (proforma toplamı değişmez).
+ * skipZero (yalnızca NİHAİ FATURA — ürün sahibinin kuralı, 4.5.3): müşteri fiyatı 0 olan satır (0 fiyatlı / fabrikanın bedelsiz
+ * verdiği ve yöneticinin 0 bıraktığı cam, 0 fiyatlı işlem) faturaya yazılmaz; proformada görünmeye devam eder.
  * Ayrılmış cam (karar 114): işlem eklemek için adetli satırdan ayrılan cam (pieceBase > 0), aynı fiyatlı önceki satırının
  * devamıysa o satırın parçasına EKLENİR (ayrı parça olmaz) — parçalar ayrılmamış satırınkiyle aynı kalır; RON yuvarlaması
  * dahil hiçbir toplam ayırma yüzünden değişmez. Olağan satırlarda (pieceBase 0) hesap eskisiyle aynıdır.
  * @returns {{ name: string, price: number, qty: number, parts: { qty: number, price: number }[] }[]}
  */
-function glassGroups(offer, { nameOf = (l) => l.descriptionRo || l.description, priceOf = (l) => l.offerPrice, byPrice = false, includeFree = false } = {}) {
+function glassGroups(offer, { nameOf = (l) => l.descriptionRo || l.description, priceOf = (l) => l.offerPrice, byPrice = false, includeFree = false, skipZero = false, showFree = false } = {}) {
   const groups = new Map();
   let last = null;
   let carry = []; // camdan önce gelen ek işlemler (sonraki cama eklenir)
   for (const l of offer.lines) {
-    if ((l.free && !includeFree) || priceOf(l) == null) continue;
-    const price = Number(priceOf(l));
+    const freeZero = showFree && l.free && !includeFree;
+    if ((l.free && !includeFree && !freeZero) || (!freeZero && priceOf(l) == null)) continue;
+    const price = freeZero ? 0 : Number(priceOf(l));
+    if (skipZero && price === 0) continue;
     const isGlass = (l.kind ?? 'CAM') === 'CAM' && (l.unit ?? 'm2') === 'm2';
     if (isGlass) {
       const qty = offerLineTotals({ ...l, unitPrice: 0 }).metraj;
       if (!(qty > 0)) continue;
       const name = String(nameOf(l)).trim();
-      const key = byPrice ? `${name}|${price}` : name;
+      const key = byPrice || (showFree && price === 0) ? `${name}|${price}` : name;
       const g = groups.get(key) ?? { name, price, qty: 0, adet: 0, parts: [] };
       g.qty = Math.round((g.qty + qty) * 1000) / 1000;
       g.adet += Math.max(0, Math.trunc(Number(l.adet) || 0));
@@ -139,7 +145,7 @@ export const glassTotals = (offer, opts) => glassGroups(offer, opts).map((g) => 
 }));
 
 /** Fatura cam satırları, EUR toplamıyla @returns {{ code: string, name: string, unit: 'mp', qty: number, eurTotal: number }[]} */
-export const glassLines = (offer) => glassGroups(offer).map((g) => ({
+export const glassLines = (offer, opts) => glassGroups(offer, opts).map((g) => ({
   code: '', name: g.name, unit: FGO_UM.m2, qty: g.qty, eurTotal: round2(g.parts.reduce((s, p) => s + p.qty * p.price, 0)),
 }));
 
@@ -165,12 +171,18 @@ export function ronGroup(parts, qty, rate, vatRate) {
  * FGO'ya birim fiyatla (PretUnitar = ron) gider; net / gross TAKİP'teki kayıt ve önizleme içindir.
  * @returns {{ code: string, name: string, unit: 'mp', qty: number, adet: number, eurTotal: number, parts: { qty: number, price: number }[], ron: number, net: number, gross: number }[]}
  */
-export function glassDocLines(offer, rate, vatRate) {
-  return glassGroups(offer).map((g) => ({
+export function glassDocLines(offer, rate, vatRate, opts) {
+  return glassGroups(offer, opts).map((g) => ({
     code: '', name: g.name, unit: FGO_UM.m2, qty: g.qty, adet: g.adet, eurTotal: round2(g.parts.reduce((s, p) => s + p.qty * p.price, 0)),
     parts: g.parts.map((p) => ({ qty: p.qty, price: p.price })), ...ronGroup(g.parts, g.qty, rate, vatRate),
   }));
 }
+
+/** Proformanın gruplama seçeneği (4.5.3): "bedelsiz" ve 0 fiyatlı cam proformada 0 tutarlı kendi satırında görünür */
+export const PROFORMA_GROUPS = Object.freeze({ showFree: true });
+
+/** Nihai faturanın gruplama seçeneği (4.5.3): müşteri fiyatı 0 olan satır faturaya yazılmaz (proformada kalır) */
+export const INVOICE_GROUPS = Object.freeze({ skipZero: true });
 
 /** FGO'ya giden kalem: yalnızca birim fiyat (PretUnitar, 2 hane — karar 323); TVA dahil toplam (PretTotal) gönderilmez */
 export const fgoUnitLine = (l) => ({ code: l.code ?? '', name: l.name, unit: l.unit, qty: l.qty, ron: l.ron });
@@ -181,7 +193,7 @@ export const fgoUnitLine = (l) => ({ code: l.code ?? '', name: l.name, unit: l.u
  */
 export function invoiceLines(offer, rate, vatRate) {
   // Nihai faturada ürün adı "Sticla …" (Paket C — karar 236): gruplama özgün adla yapılır, yalnızca yazılan ad kısalır
-  return glassDocLines(offer, rate, vatRate).map((g) => ({ code: '', name: invoiceProductName(g.name), unit: g.unit, qty: g.qty, ron: g.ron, net: g.net, gross: g.gross }));
+  return glassDocLines(offer, rate, vatRate, INVOICE_GROUPS).map((g) => ({ code: '', name: invoiceProductName(g.name), unit: g.unit, qty: g.qty, ron: g.ron, net: g.net, gross: g.gross }));
 }
 
 /**
@@ -458,8 +470,8 @@ export async function dispatchGlassJobs(db, { now = new Date(), fetchImpl = fetc
           for (const l of offer.lines) if (!l.descriptionRo && glasses.has(l.glassProductId)) l.descriptionRo = glasses.get(l.glassProductId);
         }
         // Proforma da faturanın düzeninde (karar 323): yalnızca cam, işlemler cama eklenir; birim fiyat 2 hane (PretUnitar)
-        lines = (kind === 'PROFORMA' ? glassDocLines(offer, rate, settings.vatRate) : invoiceLines(offer, rate, settings.vatRate)).map(fgoUnitLine);
-        if (lines.length === 0) throw new Permanent('Teklifte fiyatlı cam satırı yok');
+        lines = (kind === 'PROFORMA' ? glassDocLines(offer, rate, settings.vatRate, PROFORMA_GROUPS) : invoiceLines(offer, rate, settings.vatRate)).map(fgoUnitLine);
+        if (lines.length === 0 || lines.every((l) => !(Number(l.ron) > 0))) throw new Permanent('Teklifte fiyatlı cam satırı yok');
         if (kind === 'INVOICE') {
           // Avans düşümü: kesilmiş her avans faturasının TVA hariç tutarı eksi satır olarak (sırasıyla)
           for (const advance of chain.advances) {
