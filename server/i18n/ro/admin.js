@@ -554,7 +554,7 @@ export default {
   },
   announce: {
     title: 'E-mail informativ către clienți',
-    intro: 'Anunțul despre adăugarea TAKİP pe ecranul principal al telefonului și activarea notificărilor. Se trimite o singură dată, la adresa pentru documente financiare (facturi) a fiecărei firme client, întotdeauna în limba română.',
+    intro: 'Anunțul despre aplicația mobilă GKH TAKİP (Google Play și App Store): descărcarea aplicației și activarea notificărilor după descărcare. Se trimite o singură dată, la adresa pentru documente financiare (facturi) a fiecărei firme client, întotdeauna în limba română.',
     recipientsTitle: 'Destinatari',
     recipients: 'Destinatari: {total} adrese (toate în română)',
     recipientsRule: 'E-mailul de facturare al fiecărei firme; dacă lipsește, e-mailul firmei (adresa la care merg proformele și facturile). Un e-mail pe firmă; aceeași adresă la mai multe firme primește o singură dată. Doar firmele cu utilizatori care se pot autentifica. Limba: întotdeauna română.',

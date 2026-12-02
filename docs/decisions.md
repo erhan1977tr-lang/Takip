@@ -777,6 +777,12 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Yalnızca görünüm: giriş ekranında iki rozet `.store-badges` esnek kutusunda tek satırda; `.play-store` / `.app-store` `display: contents`, marka notları (`order: 1`, tam genişlik) rozetlerin altında. Kart genişliği değişmez; dar ekranda rozetler alt alta iner.
 - Gizleme kuralları (kurulu uygulama, iPhone'da Play) aynen geçerli; gizlenen rozet notuyla kaybolur, kalan ortalanır. Bağlantılar, rozet dosyaları, davet e-postası değişmedi.
 
+## 343. Mobil uygulama duyurusu ve davet e-postasında ortak blok (02.12.2026, 4.5.9)
+Ürün sahibi: "Müşterilere bilgi e-postası gönderelim, iOS ve Android uygulamasını bildirelim; aynı şablonu yeni müşterinin ilk şifre e-postasında da kullanalım. En önemli konu: uygulamayı indirdikten sonra bildirimleri açınız uyarısı." Önizlemeler onaylandı; "metin Romence olsun".
+- Ortak blok `server/mail/templates/mobile-app.js` (`appBlock`, tr / ro): iki mağaza düğmesi (sabit `PLAY_STORE_URL` / `APP_STORE_URL`, resim yok) + turuncu "bildirimleri açın" kutusu (☰ → Ayarlar → Telefon bildirimleri → "Bu cihazda bildirimleri aç" → izin → yeşil "Bu cihazda açık").
+- Duyuru anahtarı `app-2026-12` (`renderAnnouncementApp`, her zaman Romence; alıcı, zamanlama, tek seferlik kural 4.2.39–4.2.41 ile aynı). Eski anahtar `pwa-2026-11` satırları eski metinle gider (`renderAnnouncement`).
+- Davet (`invite`, tr / ro) aynı bloğu taşır; en ve e-posta değişikliği iletisi değişmedi. Test: `test/uygulama-duyurusu.test.js`.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

@@ -80,7 +80,8 @@ test('rozet metinleri iki dilde; ticari marka satırı var', () => {
 });
 
 test('davet e-postası: üç dilde Google Play bağlantısı (metin + HTML), kişiye özel değer taşımaz', () => {
-  for (const [lang, label] of [['tr', "Google Play'den indirin"], ['ro', 'Descărcați din Google Play'], ['en', 'Get it on Google Play']]) {
+  // tr / ro: ortak uygulama bloğu (4.5.9, karar 343) — "… (Android): bağlantı"; en: eski metin satırı
+  for (const [lang, label] of [['tr', "Google Play'den indir (Android)"], ['ro', 'Descărcați din Google Play (Android)'], ['en', 'Get it on Google Play']]) {
     const m = renderInviteEmail({ code: '482913', name: 'Ali', firmName: 'Ünsal Cam', language: lang, appUrl: 'https://takip.example', email: 'ali@ornek.ro' });
     assert.ok(m.text.includes(`${label}: ${PLAY_STORE_URL}`), `${lang}: düz metin`);
     assert.ok(m.html.includes(`href="${PLAY_STORE_URL}"`), `${lang}: HTML`);
@@ -99,7 +100,7 @@ test('davet e-postası: üç dilde Google Play bağlantısı (metin + HTML), ki�
   // Uygulama adresi verilmese de (düğme yok) mağaza bağlantısı yazılır
   assert.ok(renderInviteEmail({ code: '482913' }).text.includes(PLAY_STORE_URL));
   // Bilinmeyen dil Türkçeye düşer
-  assert.ok(renderInviteEmail({ code: '482913', language: 'de' }).text.includes("Google Play'den indirin"));
+  assert.ok(renderInviteEmail({ code: '482913', language: 'de' }).text.includes("Google Play'den indir (Android)"));
 });
 
 test('e-posta adresi değişikliği iletisi değişmedi: Google Play bağlantısı yok', () => {

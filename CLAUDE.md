@@ -1180,6 +1180,8 @@ Decided by the product owner on 2026-09-29. Details and rationale: `docs/decisio
 
 200. **Store badges side by side (4.5.7, decisions.md #342).** Display only: on the login page `PlayBadge` and `AppStoreBadge` sit inside `.store-badges` (flex, wrap, centred); `.play-store` / `.app-store` are `display: contents` and the trademark lines (`order: 1`, `flex-basis: 100%`) go below both badges. Card width unchanged; badges wrap on narrow screens. The hide rules of items 194 / 198 must stay AFTER the `display: contents` rules (same specificity). Tests: `test/app-store.test.js`.
 
+201. **Mobile-app announcement + invite block (4.5.9, decisions.md #343).** One shared block `server/mail/templates/mobile-app.js` → `appBlock(lang)` (tr / ro): fixed Play + App Store links as text buttons (no image) and the orange "turn on notifications after installing" box. Used by the customer announcement (`renderAnnouncementApp`, key `app-2026-12`, always Romanian; recipients / scheduling / one-shot rules of /admin/duyuru unchanged) and by the invite e-mail (purpose `invite`, tr / ro; en keeps the old text links, `emailChange` has no store links). The worker picks the text by the row's key (`renderAnnouncement`: `pwa-2026-11` → old PWA text). Announcements are queued only by the Admin. Tests: `test/uygulama-duyurusu.test.js`.
+
 ## Repository conventions
 - Stack: Next.js 15 (App Router, server actions) + Prisma 6 + PostgreSQL 17, Node ≥ 20.9. Pure domain rules live in `server/**/*.js` (plain ESM, unit-tested with `node --test`); Next-bound code in `lib/`, `app/`.
 - UI strings only via `server/i18n/{tr,ro}/*.js` — never hard-code visible text. Both locales must have the same keys (enforced by `test/i18n.test.js`).

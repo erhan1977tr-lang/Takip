@@ -1,5 +1,7 @@
 // Telefon bildirimi (Web Push) ve müşteri duyuru e-postası (4.2.33, karar 331) — veritabanıyla. Push hizmetine GERÇEK istek
 // yapılmaz: gönderim sahte fetchImpl'e gider (offline: global fetch hata verir).
+import { PLAY_STORE_URL } from '../../server/android/store.js';
+import { APP_STORE_URL } from '../../server/ios/store.js';
 import { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -225,8 +227,10 @@ dbTest('duyuru e-postası: yalnızca yetkili, onaylı ve zamanlı, bir kez; alı
   assert.ok(to.includes('laura@beta.test') && to.includes('fatura@beta.test'));
   assert.ok(!to.includes('a@gla.test') && !to.includes('yeni@gla.test'));
   const beta = sent.find((m) => m.to.toLowerCase() === 'laura@beta.test');
-  assert.match(beta.subject, /telefonul dumneavoastră/);
-  assert.match(beta.text, /https:\/\/takip\.test\/dil\?l=ro&next=\/kurulum/);
+  // 4.5.9 (karar 343): uygulama duyurusu — iki mağaza bağlantısı + bildirim uyarısı
+  assert.match(beta.subject, /Google Play și App Store/);
+  assert.ok(beta.text.includes(PLAY_STORE_URL) && beta.text.includes(APP_STORE_URL));
+  assert.match(beta.text, /activați notificările/);
   assert.ok(sent.every((m) => /Bună ziua/.test(m.text)), 'tümü Romence');
   // Gönderim sırasında yarıda kalan satır (işaretli) yeniden gönderilmez
   const half = await db.notificationOutbox.create({ data: { type: an.ANNOUNCEMENT_EMAIL, payload: { key: an.ANNOUNCEMENT_KEY, to: 'fatura@beta.test', customerIds: [B.id], lang: 'tr', sendingAt: new Date().toISOString() }, inAppAt: new Date() } });

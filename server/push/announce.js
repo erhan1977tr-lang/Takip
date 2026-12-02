@@ -18,9 +18,20 @@ import { writeAudit } from '../orders/journal.js';
 import { financialRecipient, isEmail } from '../documents/delivery.js';
 import { sendBrandedMail } from '../mail/send.js';
 import { renderAnnouncementPwa } from '../mail/templates/announcement-pwa.js';
+import { renderAnnouncementApp } from '../mail/templates/mobile-app.js';
 
 export const ANNOUNCEMENT_EMAIL = 'ANNOUNCEMENT_EMAIL';
-export const ANNOUNCEMENT_KEY = 'pwa-2026-11';
+// 4.5.9 (karar 343): yeni duyuru = Google Play + App Store uygulamaları ve bildirimleri açma. Eski anahtar (pwa-2026-11)
+// gönderildi; kuyrukta kalmış eski satır olursa kendi (eski) metniyle gider — renderAnnouncement.
+export const ANNOUNCEMENT_KEY = 'app-2026-12';
+export const PREVIOUS_ANNOUNCEMENT_KEY = 'pwa-2026-11';
+
+/** Duyuru metni anahtara göre: güncel anahtar → uygulama duyurusu, eski anahtar → eski PWA metni */
+export function renderAnnouncement(key, { appUrl }) {
+  return key === PREVIOUS_ANNOUNCEMENT_KEY
+    ? renderAnnouncementPwa({ lang: 'ro', name: null, appUrl })
+    : renderAnnouncementApp({ lang: 'ro' });
+}
 export const ANNOUNCEMENT_TZ = 'Europe/Bucharest';
 const MAX_AHEAD_MS = 14 * 24 * 3600_000;
 const MARK = `announcement:${ANNOUNCEMENT_KEY}`;
@@ -236,7 +247,7 @@ export async function dispatchAnnouncements(db, { transport, from, appUrl, now =
     }
     await db.notificationOutbox.update({ where: { id: row.id }, data: { payload: { ...p, sendingAt: now.toISOString() } } });
     const lang = 'ro'; // duyuru her zaman Romence (4.2.40)
-    const mail = renderAnnouncementPwa({ lang, name: null, appUrl });
+    const mail = renderAnnouncement(p.key, { appUrl });
     try {
       await sendBrandedMail(transport, { from, to: user.email, subject: mail.subject, text: mail.text, html: mail.html, lang });
       await db.notificationOutbox.update({ where: { id: row.id }, data: { status: 'SENT', sentAt: new Date(), lastError: null } });
