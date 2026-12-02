@@ -7,6 +7,7 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 ## 4.5.6 — 02.12.2026 — Yönetici müşteri fiyatını 0 girip gönderebilir (karar 341)
 - Yönetici fiyat onayında ("Onayla ve müşteriye gönder") ya da teklif güncellemede müşteri fiyatına 0 yazdığında "satırın fiyatı boş" uyarısı çıkıp teklif gönderilemiyordu. 4.3.1'de sunucu kuralı 0'ı kabul ediyordu, ama formun ön denetimi 0'ı hâlâ boş sayıyordu; artık aynı kural uygulanır: 0 geçerli fiyattır, yalnızca boş kutu eksiktir.
 - Satışın yöneticiye gönderirken girdiği satış fiyatında kural değişmedi (0 eksiktir, satır bedelsiz işaretlenmeli). Fatura, proforma ve diğer tüm işlevler değişmedi.
+- Test: ALE126 durumu `test/bedelsiz-musteri-fiyati.test.js` ile korunur (yönetici 0 müşteri fiyatı onay / güncelleme ön denetiminden geçer, satış fiyatı 0 hâlâ eksik sayılır).
 
 ## 4.5.5 — 02.12.2026 — App Store rozeti (karar 340)
 - Giriş ekranında Google Play rozetinin altına Apple'ın resmî "App Store'dan indirin" rozeti eklendi; GKH TAKİP'in App Store sayfasını yeni sekmede açar. Rozet arayüz diline göre Türkçe ya da Romence; kurulu uygulamanın içinde görünmez, iPhone tarayıcısında görünür.
