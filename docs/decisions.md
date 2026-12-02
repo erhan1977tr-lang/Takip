@@ -761,6 +761,12 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Ürün sahibi (aynı gün): "Bedelsiz kutusu işaretli satırlar proformada da görünsün." Proforma (sipariş ve müşteri partisi) `PROFORMA_GROUPS` (`showFree`) ile gruplar: `free` satır 0 fiyatla yazılır, 0 fiyatlı cam kendi 0 satırında (aynı adlı fiyatlı camla birleşmez). Tümü 0 olan sipariş 0 tutarlı belgeye girmez (`NO_PRICES` / "Teklifte fiyatlı cam satırı yok", eskisi gibi). Yükleme dökümü ve kârlılık değişmez. Profilde `free` yok; profil proforması değişmez.
 - Bilinen kenar: 4.5.3'ten önce 0 fiyatlı satırla kesilmiş bir müşteri faturasının onayı sonradan düzeltilirse adet farkı "muhasebe işlemi gerekli" uyarısı verebilir (yalnızca uyarı; belge değişmez).
 
+## 340. App Store rozeti ve bağlantısı (02.12.2026, 4.5.5)
+Ürün sahibi: iPhone uygulaması App Store'da yayında; rozet ve bağlantı Google Play rozetinin altına eklensin, başka hiçbir işleve dokunulmasın.
+- **Bağlantı sabittir:** `https://apps.apple.com/app/id6841394854` (`server/ios/store.js`); yalnızca uygulama numarasını taşır, kişisel veri / izleme parametresi yok.
+- **Rozet:** Apple'ın resmî "Download on the App Store" SVG dosyaları (TR, RO), değiştirilmeden (`assets/appstore/`). Dil arayüz dilini izler (tr → TR, diğer → RO). Yalnızca giriş ekranında, Google Play rozetinin altında; ticari marka satırıyla. Kurulu uygulamada (mağaza uygulaması / ana ekran) gizlenir; iPhone tarayıcısında görünür.
+- **Davet e-postası:** Google Play satırının altına App Store metin bağlantısı (üç dil); yalnızca davet e-postasında, e-posta değişikliği iletisinde yok. E-postaya resim eklenmez (tek resim kurum logosu).
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

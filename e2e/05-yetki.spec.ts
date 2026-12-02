@@ -51,7 +51,12 @@ test('denetimci: yönetici ekler; tüm siparişleri tam firma adıyla görür, h
   await insp.click('button[type=submit]');
   await expect(insp.getByRole('heading', { name: 'Şifrenizi belirleyin', exact: true })).toBeVisible();
   await expect(insp.locator('#password')).toHaveAttribute('minlength', '10');
+  // Her denemeden önce temiz adres (error parametresi yok): yönlendirme aynı adrese (error=weak) döndüğünden adres
+  // beklemesi önceki turdan zaten tutar ve sonraki yazım, yarım kalan yönlendirmenin yeniden çizimiyle silinebilirdi.
+  // Kurulum adımı oturum çerezinden gelir (adresten değil), sayfa yine şifre adımını gösterir.
+  const setupUrl = `/setup?email=${encodeURIComponent(INSPECTOR)}`;
   for (const weak of ['Denet1', 'abc123def', 'aaaaaaaaaaaa']) {
+    await insp.goto(setupUrl);
     await insp.evaluate(() => document.querySelectorAll('input[type=password]').forEach((i) => i.removeAttribute('minlength')));
     await insp.fill('#password', weak);
     await insp.fill('#password2', weak);
@@ -59,6 +64,7 @@ test('denetimci: yönetici ekler; tüm siparişleri tam firma adıyla görür, h
     await expect(insp, weak).toHaveURL(/error=weak/);
     await expect(insp.getByText('Şifre en az 10 karakter olmalı'), weak).toBeVisible();
   }
+  await insp.goto(setupUrl);
   await insp.fill('#password', INSPECTOR_PW);
   await insp.fill('#password2', INSPECTOR_PW);
   await insp.click('button[type=submit]');

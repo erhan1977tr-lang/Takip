@@ -4,6 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.5 — 02.12.2026 — App Store rozeti (karar 340)
+- Giriş ekranında Google Play rozetinin altına Apple'ın resmî "App Store'dan indirin" rozeti eklendi; GKH TAKİP'in App Store sayfasını yeni sekmede açar. Rozet arayüz diline göre Türkçe ya da Romence; kurulu uygulamanın içinde görünmez, iPhone tarayıcısında görünür.
+- Davet e-postasına Google Play bağlantısının altına App Store bağlantısı eklendi (Türkçe, Romence, İngilizce). E-posta adresi değişikliği iletisi değişmedi.
+- Test: denetimci şifre belirleme uçtan uca testindeki zamanlama yarışı giderildi (her deneme temiz adresten başlar); uygulama davranışı değişmedi.
+- Başka hiçbir işlev değişmedi.
+
 ## 4.5.4 — 02.12.2026 — Bedelsiz satırlar proformada görünür (karar 339)
 - "Bedelsiz" işaretli satırlar artık proformada (sipariş proforması ve müşteri proforması) 0 tutarlı kendi satırında görünür; 0 fiyatlı cam da aynı adlı fiyatlı camla birleşmez, ayrı 0 satırında görünür. Nihai faturada ikisi de yazılmaz. Proforma toplamı değişmez.
 - Yalnızca bedelsiz / 0 fiyatlı satırı olan sipariş (ör. bedelsiz telafi) 0 tutarlı proformaya girmez (eskisi gibi).

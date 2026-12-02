@@ -16,6 +16,8 @@ export default {
     demoPassword: 'Şifre, demo ortamındaki DEMO-GIRIS.txt dosyasındadır.',
     playAlt: 'Google Play\'den indirin',
     playLegal: 'Google Play ve Google Play logosu, Google LLC\'nin ticari markalarıdır.',
+    appStoreAlt: 'App Store\'dan indirin',
+    appStoreLegal: 'Apple ve Apple logosu, Apple Inc.\'in ABD\'de ve diğer ülkelerde tescilli ticari markalarıdır. App Store, Apple Inc.\'in hizmet markasıdır.',
   },
   setup: {
     step1Title: 'Hesabınızı etkinleştirin',
