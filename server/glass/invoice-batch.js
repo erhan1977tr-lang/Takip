@@ -56,7 +56,7 @@ import { bnrRate } from '../fx/bnr.js';
 import { FxUnavailable, fxSnapshot, resolveExchangeRate } from '../fx/resolve.js';
 import { dailyLimitReached, fgoReady, getFgoSettings, missingBilling } from '../integrations/fgo.js';
 import { dayDate, localDay, localDayStart } from '../profile/dates.js';
-import { GLASS_FGO, glassLines, glassTotals, invoiceLines, netOf, orderChain } from './billing.js';
+import { GLASS_FGO, INVOICE_GROUPS, glassLines, glassTotals, invoiceLines, netOf, orderChain } from './billing.js';
 import { BATCH_FGO } from './batch.js';
 import { centsText, paymentState, toCents } from '../finance/payments.js';
 import { advanceRisk, financeLock, recordDuplicateAck } from '../finance/service.js';
@@ -282,8 +282,8 @@ async function issueAdvance(db, { proformaBatchId, actor: user, now, ack, auto }
 /** Bir siparişin yüklenen kalemleri → fatura satırları (sipariş faturasıyla aynı kural: invoiceLines) */
 function orderInvoiceLines(orderNo, items, rate, vatRate) {
   const offer = { lines: items.map(itemAsLine) };
-  const src = glassLines(offer);
-  const pieces = glassTotals(offer);
+  const src = glassLines(offer, INVOICE_GROUPS);
+  const pieces = glassTotals(offer, INVOICE_GROUPS);
   return invoiceLines(offer, rate, vatRate).map((l, i) => ({
     name: `Comanda ${orderNo} — ${l.name}`.slice(0, 250), pieces: pieces[i]?.adet ?? 0, m2: l.qty, amount: src[i]?.eurTotal ?? 0, ron: l.ron, net: l.net, gross: l.gross,
   }));
@@ -300,7 +300,7 @@ async function withRoLabels(db, items) {
 /** Yüklenen kalemlerin ticari kapsamı, fatura kuralıyla (glassLines): adet ve kaynak para birimi tutarı */
 function commercialScope(items) {
   const offer = { lines: items.filter((i) => i.status === 'LOADED').map(itemAsLine) };
-  return { pieces: glassTotals(offer).reduce((n, g) => n + g.adet, 0), amount: round2(glassLines(offer).reduce((n, g) => n + g.eurTotal, 0)) };
+  return { pieces: glassTotals(offer, INVOICE_GROUPS).reduce((n, g) => n + g.adet, 0), amount: round2(glassLines(offer, INVOICE_GROUPS).reduce((n, g) => n + g.eurTotal, 0)) };
 }
 
 /**
@@ -441,7 +441,8 @@ export function invoiceScope({ confirmationId, order, items, pendingJob, held })
   if (hold) return no('ACCOUNTING_ACTION', hold);
   const currency = items[0]?.currency ?? null;
   if (currency !== 'EUR' && currency !== 'RON') return no('CURRENCY');
-  if (glassLines({ lines: items.map(itemAsLine) }).length === 0) {
+  // Müşteri fiyatı 0 olan satırlar faturaya yazılmaz (4.5.3); yalnızca 0 fiyatlı kalemi olan sipariş faturalanacak kalem taşımaz
+  if (glassLines({ lines: items.map(itemAsLine) }, INVOICE_GROUPS).length === 0) {
     // Cam yok ama fiyatlı işlem / sandık kalemi yüklenmiş (P7): sessizce "kalem yok" sayılmaz — görünür ve hatırlatılır
     const pricedOps = items.some((i) => !i.free && Number(i.saleAmount ?? 0) > 0);
     return no(pricedOps ? 'OPS_WITHOUT_GLASS' : 'NO_LINES');

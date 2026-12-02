@@ -1,4 +1,4 @@
-// App Store bağlantısı (karar 339). Bağımlılıksız, saf modül.
+// App Store bağlantısı (karar 340). Bağımlılıksız, saf modül.
 // Bağlantı yalnızca uygulama numarasını taşır — kişisel veri, izleme parametresi ya da kampanya kodu eklenmez.
 
 export const IOS_APP_ID = '6841394854';

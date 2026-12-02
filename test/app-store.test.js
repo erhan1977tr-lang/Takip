@@ -1,4 +1,4 @@
-// App Store bağlantısı (karar 339): giriş ekranındaki rozet ve davet e-postasındaki bağlantı.
+// App Store bağlantısı (karar 340): giriş ekranındaki rozet ve davet e-postasındaki bağlantı.
 // Kural: bağlantı sabittir (yalnızca uygulama numarası), rozet resmî dosyadır, yalnızca giriş ekranında ve davet e-postasında yer alır.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

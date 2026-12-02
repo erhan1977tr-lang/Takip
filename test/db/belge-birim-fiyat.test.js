@@ -62,7 +62,7 @@ const LINES = [
   SEC(1000, 1000, 1, '47.30', { description: 'Temper 10', descriptionRo: 'Sticlă securizată 10 mm', glassProductId: 'gp-sec10' }),
   { description: 'Sandık parası', descriptionRo: 'Ambalaj (ladă)', adet: 1, unit: 'adet', unitPrice: '0', offerPrice: '25.00', kind: 'CAM', crateFee: true },
   { description: 'Delik', adet: 2, unit: 'adet', unitPrice: '1', offerPrice: '1.33', kind: 'DELIK' },
-  SEC(1000, 1000, 1, '47.30', { free: true, offerPrice: '0' }), // bedelsiz: proformaya girmez
+  SEC(1000, 1000, 1, '47.30', { free: true, offerPrice: '0' }), // bedelsiz: proformada 0 tutarlı kendi satırında (4.5.3), faturada yok
 ];
 
 async function glassOrder(customer, no, shipDate, lines = LINES) {
@@ -102,12 +102,14 @@ dbTest('sipariş proforması: faturanın düzeni — aynı cam tek satır, işle
     ['Sticlă securizată 8 mm', 'mp', '4.5'],
     ['Sticlă laminată 44.2', 'mp', '0.78'],
     ['Sticlă securizată 10 mm', 'mp', '1'],
+    ['Sticlă securizată 8 mm', 'mp', '1'], // bedelsiz cam: 0 tutarlı ayrı satır (4.5.3, karar 339)
   ]);
+  assert.equal(rows[3].unit, '0.00');
   assert.ok(rows.every((r) => r.total == null && /^\d+\.\d{2}$/.test(r.unit)), 'her satır 2 haneli birim fiyatla, PretTotal yok');
   // Aynı teklifin nihai fatura satırları: aynı m², aynı birim fiyat → aynı tutar (ad faturada kısalır)
   const full = await db.order.findUnique({ where: { id: o.id }, include: { offers: { include: { lines: { orderBy: { sortOrder: 'asc' } } } } } });
   const inv = g.invoiceLines(full.offers[0], RATE, 21);
-  assert.deepEqual(inv.map((l) => [String(l.qty), l.ron.toFixed(2)]), rows.map((r) => [r.qty, r.unit]));
+  assert.deepEqual(inv.map((l) => [String(l.qty), l.ron.toFixed(2)]), rows.slice(0, 3).map((r) => [r.qty, r.unit]));
   assert.equal(formGross(form), round2(inv.reduce((s, l) => s + l.gross, 0)), 'proforma toplamı = fatura toplamı');
   // Birim fiyat: grubun kesin tutarı / m² — securizat 8: üç cam parçası + 3 CNC + 7 delik
   const exact = round2([[1.23, '47.30'], [1.77, '49.90'], [3, '12.70'], [7, '1.33'], [1.5, '47.30']].reduce((s, [q, p]) => s + round2(q * ronPrice(p, RATE)), 0));

@@ -6,7 +6,7 @@ import { APP_STORE_URL, appStoreBadgeLang } from '@/server/ios/store.js';
 const BADGES = { tr: badgeTr, ro: badgeRo } as const;
 
 /**
- * App Store rozeti (4.5.3, karar 339): GKH TAKİP'in App Store sayfasına bağlantı, Google Play rozetinin altında.
+ * App Store rozeti (4.5.5, karar 340): GKH TAKİP'in App Store sayfasına bağlantı, Google Play rozetinin altında.
  * Rozetin dili arayüz dilini izler. Kurulu uygulamada (mağaza uygulaması / ana ekran) CSS ile gizlenir (.app-store).
  * Betik yok; sayfa hiçbir veri göndermez — bağlantı yalnızca uygulama numarasını taşır.
  */

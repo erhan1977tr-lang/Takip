@@ -114,7 +114,7 @@ export function renderInviteEmail({ code, name, firmName, language = 'tr', ttlHo
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
   // Android uygulaması (karar 336): yalnızca davet e-postasında — e-posta değişikliği iletisine eklenmez. Bağlantı sabittir, kişiye özel değer taşımaz.
   const playUrl = change ? '' : PLAY_STORE_URL;
-  // iPhone uygulaması (karar 339): aynı kural — yalnızca davet e-postasında, sabit bağlantı.
+  // iPhone uygulaması (karar 340): aynı kural — yalnızca davet e-postasında, sabit bağlantı.
   const iosUrl = change ? '' : APP_STORE_URL;
 
   const text = [

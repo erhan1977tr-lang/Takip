@@ -41,6 +41,9 @@ export function documentLines(offer, orderNo = null) {
   }));
 }
 
+/** Nihai fatura satırları (4.5.3): documentLines'tan müşteri fiyatı 0 olan satırlar çıkarılır — proforma değişmez */
+export const invoiceDocumentLines = (offer, orderNo = null) => documentLines(offer, orderNo).filter((l) => l.eur !== 0);
+
 class Permanent extends Error {}
 
 async function alert(db, orderId, code, message, attempts, jobId = null) {
@@ -130,9 +133,11 @@ export async function dispatchFgoJobs(db, { now = new Date(), fetchImpl = fetch,
         rateDay = dayDate(day);
         snap = fxSnapshot(fx, rateDay);
       }
-      const lines = documentLines(offer, order.orderNo);
       const kind = row.type === FGO_PROFORMA ? 'proforma' : 'invoice';
+      // Nihai faturada müşteri fiyatı 0 olan (bedelsiz) satır yazılmaz; proformada görünür (ürün sahibinin kuralı, 4.5.3)
+      const lines = kind === 'invoice' ? invoiceDocumentLines(offer, order.orderNo) : documentLines(offer, order.orderNo);
       if (kind === 'invoice') {
+        if (lines.length === 0) throw new Permanent('Faturada fiyatlı satır yok (tüm satırlar 0 fiyatlı)');
         // Avans düşümü (karar 207): kesilmiş her avans faturasının TVA hariç tutarı eksi satır olarak (sırasıyla). Düşüm faturanın
         // mal tutarını AŞAMAZ (3.93.0, karar 288 — O2; camdaki min(kalan, fatura) kuralıyla aynı ilke): fazla avans (fazla /
         // yanlış tahsilat) varsa eksi ya da sıfırın altında fatura FGO'ya GİTMEZ — muhasebe mutabakatı gerekir (storno /
