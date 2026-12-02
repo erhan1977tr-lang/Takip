@@ -33,7 +33,7 @@ import {
 } from '../integrations/fgo.js';
 import { claimFgoJob } from '../integrations/fgo-claim.js';
 import { dayDate, localDay, localDayStart } from '../profile/dates.js';
-import { GLASS_FGO, glassDocLines, glassDocText, ronGroup, sentOffer } from './billing.js';
+import { GLASS_FGO, PROFORMA_GROUPS, glassDocLines, glassDocText, ronGroup, sentOffer } from './billing.js';
 import { queueDocEmail } from '../documents/delivery.js';
 import { centsText, toCents } from '../finance/payments.js';
 import { linkCoveredPayments } from '../finance/service.js';
@@ -110,11 +110,12 @@ export function planOrder(order, { day, loaded = false, pendingOrderJob = false 
   if (offer.lines.some((l) => !l.free && l.offerPrice == null)) return no('NO_PRICES');
   // Faturanın düzeni (karar 323): aynı cam tek satır, CNC / delik / diğer kalemler camın tutarına eklenir. RON tutarı kur
   // belli olunca parçalardan hesaplanır (ronGroup); price yalnızca gösterim (kaynak tutar / m²), averaged: birden çok fiyat
-  const lines = glassDocLines(offer, 1, 0).map((l) => ({
+  const lines = glassDocLines(offer, 1, 0, PROFORMA_GROUPS).map((l) => ({
     name: `Comanda ${order.orderNo} — ${l.name}`.slice(0, 250), unit: l.unit, qty: l.qty, price: round2(l.eurTotal / l.qty), amount: l.eurTotal,
     averaged: l.parts.some((p) => p.price !== l.parts[0].price), parts: l.parts.map((p) => ({ qty: p.qty, eur: p.price })),
   }));
-  if (lines.length === 0) return no('NO_PRICES');
+  // Yalnızca bedelsiz / 0 fiyatlı satırı olan sipariş 0 tutarlı belgeye girmez (eskisi gibi); bedelsiz satır fiyatlı siparişte görünür
+  if (lines.length === 0 || lines.every((l) => l.amount === 0)) return no('NO_PRICES');
   return { ...out, lines, subtotal: round2(lines.reduce((s, l) => s + l.amount, 0)) };
 }
 

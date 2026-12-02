@@ -3,7 +3,8 @@
 // Profil: invoiceDocumentLines 0 fiyatlı satırı çıkarır; documentLines (proforma) değişmez.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { glassDocLines, glassLines, glassTotals, invoiceLines, INVOICE_GROUPS } from '../server/glass/billing.js';
+import { glassDocLines, glassLines, glassTotals, invoiceLines, INVOICE_GROUPS, PROFORMA_GROUPS } from '../server/glass/billing.js';
+import { planOrder } from '../server/glass/batch.js';
 import { documentLines, invoiceDocumentLines } from '../server/profile/fgo-jobs.js';
 
 const cam = (ro, en, boy, adet, price, extra = {}) => ({ kind: 'CAM', unit: 'm2', description: `TR ${ro}`, descriptionRo: ro, enMm: en, boyMm: boy, adet, offerPrice: price, unitPrice: '1', ...extra });
@@ -55,4 +56,29 @@ test('6. profil: 0 fiyatlı ürün proformada var, nihai faturada yok', () => {
   ] };
   assert.deepEqual(documentLines(offer, 'GLAP1').map((l) => l.code), ['A1', 'B2']);
   assert.deepEqual(invoiceDocumentLines(offer, 'GLAP1').map((l) => [l.code, l.eur]), [['A1', 12.5]]);
+});
+
+test('7. proforma: "bedelsiz" cam 0 tutarlı kendi satırında görünür; faturada yok; proforma toplamı aynı', () => {
+  const offer = { lines: [cam(S8, 1000, 1000, 2, '50'), cam(S8, 1000, 1000, 1, null, { free: true }), cnc(1, null), cam(L44, 1000, 500, 1, '80', { free: true })] };
+  offer.lines[2].free = true;
+  const pro = glassDocLines(offer, 5, 21, PROFORMA_GROUPS);
+  assert.deepEqual(pro.map((l) => [l.name, l.qty, l.eurTotal, l.ron]), [[S8, 2, 100, 250], [S8, 1, 0, 0], [L44, 0.5, 0, 0]]);
+  assert.equal(pro.reduce((s, l) => s + l.net, 0), 500);
+  assert.deepEqual(invoiceLines(offer, 5, 21).map((l) => [l.name, l.qty]), [['Sticla 8 mm', 2]]);
+  // seçeneksiz (döküm / kârlılık) kural değişmedi
+  assert.deepEqual(glassDocLines(offer, 5, 21).map((l) => l.qty), [2]);
+});
+
+test('8. proforma: 0 fiyatlı cam aynı adlı fiyatlı camla birleşmez, ayrı 0 satırında görünür', () => {
+  const offer = { lines: [cam(S8, 1000, 1000, 2, '50'), cam(S8, 1000, 1000, 1, '0')] };
+  assert.deepEqual(glassDocLines(offer, 5, 21, PROFORMA_GROUPS).map((l) => [l.qty, l.eurTotal, l.ron]), [[2, 100, 250], [1, 0, 0]]);
+});
+
+test('9. müşteri proforması partisi: bedelsiz cam 0 tutarlı satırla girer', () => {
+  const order = { id: 'x', orderNo: 'ABC1', title: 'P', status: 'URETIMDE', onHold: false, fgoDocuments: [], billingBatchOrders: [],
+    offers: [{ id: 'f', status: 'GONDERILDI', currency: 'EUR', lines: [cam(S8, 1000, 1000, 2, '50'), cam(L44, 1000, 500, 1, null, { free: true })] }] };
+  const r = planOrder(order, { day: '2026-11-20' });
+  assert.equal(r.reason, null);
+  assert.deepEqual(r.lines.map((l) => [l.qty, l.amount]), [[2, 100], [0.5, 0]]);
+  assert.equal(r.subtotal, 100);
 });

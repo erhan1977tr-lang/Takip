@@ -4,10 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
-## 4.5.3 — 02.12.2026 — 0 fiyatlı ürün nihai faturada yazılmaz (karar 339)
+## 4.5.3 — 02.12.2026 — Bedelsiz / 0 fiyatlı ürün yalnızca proformada (karar 339)
 - Müşteri fiyatı 0 olan ürün (0 fiyatlı satır, fabrikanın bedelsiz verdiği ve yöneticinin 0 bıraktığı cam, 0 fiyatlı işlem) artık nihai faturaya (GKH) yazılmaz; proformada görünmeye devam eder. Cam: sipariş faturası ve onaylı yüklemeden müşteri faturası; profil: teslimde kesilen fatura.
 - Aynı camın 0 fiyatlı parçası faturadaki m²'ye girmez (birim fiyat düşmez). Yalnızca 0 fiyatlı kalemi olan sipariş faturalanacak kalem taşımaz ("kalem yok" olarak dışarıda kalır).
-- Proforma, avans faturası, tutarlar, kur, numaralandırma ve diğer tüm işlevler değişmedi. "Bedelsiz" işaretli satırlar zaten hiçbir belgeye yazılmıyordu; bu da değişmedi.
+- "Bedelsiz" işaretli satırlar artık proformada (sipariş proforması ve müşteri proforması) 0 tutarlı kendi satırında görünür; 0 fiyatlı cam da aynı adlı fiyatlı camla birleşmez, ayrı 0 satırında görünür. Nihai faturada ikisi de yazılmaz. Proforma toplamı değişmez.
+- Yalnızca bedelsiz / 0 fiyatlı satırı olan sipariş (ör. bedelsiz telafi) 0 tutarlı proformaya girmez (eskisi gibi).
+- Avans faturası, tutarlar, kur, numaralandırma, yükleme dökümü, kârlılık ve diğer tüm işlevler değişmedi.
 
 ## 4.5.2 — 01.12.2026 — Uygulamalarda büyük menü düğmesi (karar 338)
 - iPhone ve Android uygulamalarında GKH logosunun soluna büyük bir ☰ menü düğmesi eklendi; yan menüyü açar. Menüyü kapatan küçük "‹" oku yerine büyük bir ✕ geldi. Sol kenardaki küçük "›" sekmesi ve üstteki yatay sekme şeridi (Siparişlerim, Yeni Sipariş, Tekliflerim …) uygulamada gösterilmez; okunmamış mesaj gibi kırmızı sayaçlar açılır menüdeki satırlarda görünür.
