@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.5.3 — 02.12.2026 — 0 fiyatlı ürün nihai faturada yazılmaz (karar 339)
+- Müşteri fiyatı 0 olan ürün (0 fiyatlı satır, fabrikanın bedelsiz verdiği ve yöneticinin 0 bıraktığı cam, 0 fiyatlı işlem) artık nihai faturaya (GKH) yazılmaz; proformada görünmeye devam eder. Cam: sipariş faturası ve onaylı yüklemeden müşteri faturası; profil: teslimde kesilen fatura.
+- Aynı camın 0 fiyatlı parçası faturadaki m²'ye girmez (birim fiyat düşmez). Yalnızca 0 fiyatlı kalemi olan sipariş faturalanacak kalem taşımaz ("kalem yok" olarak dışarıda kalır).
+- Proforma, avans faturası, tutarlar, kur, numaralandırma ve diğer tüm işlevler değişmedi. "Bedelsiz" işaretli satırlar zaten hiçbir belgeye yazılmıyordu; bu da değişmedi.
+
 ## 4.5.2 — 01.12.2026 — Uygulamalarda büyük menü düğmesi (karar 338)
 - iPhone ve Android uygulamalarında GKH logosunun soluna büyük bir ☰ menü düğmesi eklendi; yan menüyü açar. Menüyü kapatan küçük "‹" oku yerine büyük bir ✕ geldi. Sol kenardaki küçük "›" sekmesi ve üstteki yatay sekme şeridi (Siparişlerim, Yeni Sipariş, Tekliflerim …) uygulamada gösterilmez; okunmamış mesaj gibi kırmızı sayaçlar açılır menüdeki satırlarda görünür.
 - Yalnızca uygulamaların içinde: iPhone uygulaması tarayıcı kimliğindeki işaretiyle, Android uygulaması açılış adresiyle tanınır. Tarayıcıdaki site ve ana ekrana eklenmiş sürüm değişmedi.

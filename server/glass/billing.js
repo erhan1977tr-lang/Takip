@@ -82,18 +82,21 @@ export const sentOffer = (order) => order.offers?.find((o) => o.status === 'GOND
  * ortalanmaz); eklenen işlemler yine ait olduğu cam satırının grubuna gider. Fatura bu seçeneği kullanmaz.
  * includeFree (yalnızca muhasebede maliyet, karar 89): "bedelsiz" satır da kendi fiyatıyla sayılır — müşteriye bedelsiz
  * verilen camın fabrika maliyeti sıfır değildir. Fatura, proforma ve döküm bu seçeneği kullanmaz (bedelsiz satır yazılmaz).
+ * skipZero (yalnızca NİHAİ FATURA — ürün sahibinin kuralı, 4.5.3): müşteri fiyatı 0 olan satır (0 fiyatlı / fabrikanın bedelsiz
+ * verdiği ve yöneticinin 0 bıraktığı cam, 0 fiyatlı işlem) faturaya yazılmaz; proformada görünmeye devam eder.
  * Ayrılmış cam (karar 114): işlem eklemek için adetli satırdan ayrılan cam (pieceBase > 0), aynı fiyatlı önceki satırının
  * devamıysa o satırın parçasına EKLENİR (ayrı parça olmaz) — parçalar ayrılmamış satırınkiyle aynı kalır; RON yuvarlaması
  * dahil hiçbir toplam ayırma yüzünden değişmez. Olağan satırlarda (pieceBase 0) hesap eskisiyle aynıdır.
  * @returns {{ name: string, price: number, qty: number, parts: { qty: number, price: number }[] }[]}
  */
-function glassGroups(offer, { nameOf = (l) => l.descriptionRo || l.description, priceOf = (l) => l.offerPrice, byPrice = false, includeFree = false } = {}) {
+function glassGroups(offer, { nameOf = (l) => l.descriptionRo || l.description, priceOf = (l) => l.offerPrice, byPrice = false, includeFree = false, skipZero = false } = {}) {
   const groups = new Map();
   let last = null;
   let carry = []; // camdan önce gelen ek işlemler (sonraki cama eklenir)
   for (const l of offer.lines) {
     if ((l.free && !includeFree) || priceOf(l) == null) continue;
     const price = Number(priceOf(l));
+    if (skipZero && price === 0) continue;
     const isGlass = (l.kind ?? 'CAM') === 'CAM' && (l.unit ?? 'm2') === 'm2';
     if (isGlass) {
       const qty = offerLineTotals({ ...l, unitPrice: 0 }).metraj;
@@ -139,7 +142,7 @@ export const glassTotals = (offer, opts) => glassGroups(offer, opts).map((g) => 
 }));
 
 /** Fatura cam satırları, EUR toplamıyla @returns {{ code: string, name: string, unit: 'mp', qty: number, eurTotal: number }[]} */
-export const glassLines = (offer) => glassGroups(offer).map((g) => ({
+export const glassLines = (offer, opts) => glassGroups(offer, opts).map((g) => ({
   code: '', name: g.name, unit: FGO_UM.m2, qty: g.qty, eurTotal: round2(g.parts.reduce((s, p) => s + p.qty * p.price, 0)),
 }));
 
@@ -165,12 +168,15 @@ export function ronGroup(parts, qty, rate, vatRate) {
  * FGO'ya birim fiyatla (PretUnitar = ron) gider; net / gross TAKİP'teki kayıt ve önizleme içindir.
  * @returns {{ code: string, name: string, unit: 'mp', qty: number, adet: number, eurTotal: number, parts: { qty: number, price: number }[], ron: number, net: number, gross: number }[]}
  */
-export function glassDocLines(offer, rate, vatRate) {
-  return glassGroups(offer).map((g) => ({
+export function glassDocLines(offer, rate, vatRate, opts) {
+  return glassGroups(offer, opts).map((g) => ({
     code: '', name: g.name, unit: FGO_UM.m2, qty: g.qty, adet: g.adet, eurTotal: round2(g.parts.reduce((s, p) => s + p.qty * p.price, 0)),
     parts: g.parts.map((p) => ({ qty: p.qty, price: p.price })), ...ronGroup(g.parts, g.qty, rate, vatRate),
   }));
 }
+
+/** Nihai faturanın gruplama seçeneği (4.5.3): müşteri fiyatı 0 olan satır faturaya yazılmaz (proformada kalır) */
+export const INVOICE_GROUPS = Object.freeze({ skipZero: true });
 
 /** FGO'ya giden kalem: yalnızca birim fiyat (PretUnitar, 2 hane — karar 323); TVA dahil toplam (PretTotal) gönderilmez */
 export const fgoUnitLine = (l) => ({ code: l.code ?? '', name: l.name, unit: l.unit, qty: l.qty, ron: l.ron });
@@ -181,7 +187,7 @@ export const fgoUnitLine = (l) => ({ code: l.code ?? '', name: l.name, unit: l.u
  */
 export function invoiceLines(offer, rate, vatRate) {
   // Nihai faturada ürün adı "Sticla …" (Paket C — karar 236): gruplama özgün adla yapılır, yalnızca yazılan ad kısalır
-  return glassDocLines(offer, rate, vatRate).map((g) => ({ code: '', name: invoiceProductName(g.name), unit: g.unit, qty: g.qty, ron: g.ron, net: g.net, gross: g.gross }));
+  return glassDocLines(offer, rate, vatRate, INVOICE_GROUPS).map((g) => ({ code: '', name: invoiceProductName(g.name), unit: g.unit, qty: g.qty, ron: g.ron, net: g.net, gross: g.gross }));
 }
 
 /**

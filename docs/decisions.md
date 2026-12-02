@@ -755,6 +755,12 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Uygulama tanıma yalnızca görünüm içindir: iPhone kabuğu User-Agent'taki ` GKHTakipIOS/` işareti, Android (TWA) açılıştaki `android-app://ro.gkh.takip` referrer'ı (sekme boyunca `sessionStorage`). Ana ekrana eklenmiş web sürümü uygulama sayılmaz. `<html data-app="1">` hiçbir yetki ya da veri kararına girmez.
 - Mağazalara yeni paket gerekmez; değişiklik canlı siteyle gelir.
 
+## 339. 0 fiyatlı ürün nihai faturada yazılmaz (02.12.2026, 4.5.3)
+Ürün sahibi: "Müşteriye bedelsiz veya 0 fiyatlı ürün varsa yalnızca proformada görünsün, final faturasında görünmesin. Kural."
+- Tek kural: cam gruplamasında `skipZero` (`INVOICE_GROUPS`, `server/glass/billing.js`) — yalnızca nihai fatura (`invoiceLines`) ve onaylı yüklemeden müşteri faturasının kapsam / dizin hesapları (`orderInvoiceLines`, `commercialScope`, `invoiceScope` → `NO_LINES`) kullanır. Profil: `invoiceDocumentLines` (`server/profile/fgo-jobs.js`), yalnızca fatura.
+- Proforma (`glassDocLines`, `documentLines`), müşteri proforması partisi, yükleme dökümü ve kârlılık değişmez. `free` satırlar eskisi gibi hiçbir belgeye yazılmaz.
+- Bilinen kenar: 4.5.3'ten önce 0 fiyatlı satırla kesilmiş bir müşteri faturasının onayı sonradan düzeltilirse adet farkı "muhasebe işlemi gerekli" uyarısı verebilir (yalnızca uyarı; belge değişmez).
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |
