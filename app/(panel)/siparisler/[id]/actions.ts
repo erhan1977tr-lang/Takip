@@ -514,9 +514,12 @@ function readLines(formData: FormData, t: T): LineInput[] | string {
   return lines;
 }
 
-/** Müşteriye gidecek teklif için eksik ya da null. */
-function finalProblem(lines: LineInput[], m: Dict): string | null {
-  const p = offerProblems(lines);
+/**
+ * Müşteriye gidecek teklif için eksik ya da null. `zeroPriceOk`: yöneticinin müşteri fiyatında 0 geçerlidir
+ * (4.3.1, karar 334 — sunucudaki requireOfferPrices ile aynı kural); satışın fiyatında 0 eksiktir.
+ */
+function finalProblem(lines: LineInput[], m: Dict, zeroPriceOk = false): string | null {
+  const p = offerProblems(lines, { zeroPriceOk });
   return p.length ? offerProblemTexts(m, p).join(' ') : null;
 }
 
@@ -545,7 +548,7 @@ export async function saveOfferAction(formData: FormData) {
   if (typeof lines === 'string') redirect(err(id, lines));
   // Satış gönderirken satış fiyatları, yönetici müşteriye gönderirken müşteri fiyatları eksiksiz olmalı (karar 4)
   const problem = intent === 'submit' ? finalProblem(lines, m)
-    : intent === 'approve' || intent === 'update' ? finalProblem(atOfferPrice(lines) as LineInput[], m) : null;
+    : intent === 'approve' || intent === 'update' ? finalProblem(atOfferPrice(lines) as LineInput[], m, true) : null;
   if (problem) redirect(err(id, problem));
   const amount = offerTotals(lines).amount.toFixed(2);
   const returnNote = String(formData.get('returnNote') ?? '').trim().slice(0, 1000);
