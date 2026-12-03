@@ -1871,6 +1871,32 @@ model LoadingConfirmation {
   billingBatches BillingBatch[] // bu onaydan kesilen müşteri faturası partileri (karar 101)
 }
 
+// Toplu yükleme tarihi değişikliği (4.6.0, karar 344): Yükleme Takvimi'nden bir günün / bir müşterinin / seçilen cam
+// siparişlerinin tahmini yükleme tarihi tek işlemde taşınır. Her sipariş mevcut set_ship_date işlemiyle taşınır (geçmiş,
+// denetim, sandıklar); bu kayıt yalnızca işlem geçmişi, tekrar engeli (formKey) ve geri alma içindir. Silinmez;
+// geri alma yeni bir kayıttır (undoOfId — bir işlem en çok bir kez geri alınır).
+model LoadingDateBatch {
+  id            String   @id @default(cuid())
+  formKey       String   @unique // ekranın tek seferlik anahtarı: çift tıklama / eşzamanlı istek ikinci işlem yazmaz
+  fromDay       DateTime @db.Date
+  toDay         DateTime @db.Date
+  scope         String   // DAY | CUSTOMER | ORDERS | UNDO
+  reason        String?  // yalnızca iç geçmiş — müşteriye gitmez
+  notify        Boolean
+  createdById   String   // işlemi yapan kullanıcı (satış yalnızca kendi işlemini geri alır)
+  createdAt     DateTime @default(now())
+  orders        Json     // [{ orderId, orderNo, customerId, m2, eventId }] — firma adı saklanmaz (okurken maskelenir)
+  orderCount    Int
+  customerCount Int
+  undoOfId      String?  @unique
+  undoOf        LoadingDateBatch?  @relation("LoadingDateBatchUndo", fields: [undoOfId], references: [id], onDelete: Restrict)
+  undoneBy      LoadingDateBatch?  @relation("LoadingDateBatchUndo")
+
+  @@index([createdAt])
+  @@index([fromDay])
+  @@index([toDay])
+}
+
 // Onaylı yüklemenin düzeltmesi (Aşama 7F-1, karar 104): onay ve kalemleri DEĞİŞMEZ; düzeltme yeni bir kayıttır ve
 // düzeltilen kapsamların (sipariş + teklif satırı / aktarım) yüklenen / yüklenmeyen kalemleri YENİ satırlar olarak
 // eklenir (LoadingConfirmationItem.revision = bu düzeltmenin sırası, correctionId). Bir kapsamın geçerli hâli en yüksek

@@ -783,6 +783,15 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Duyuru anahtarı `app-2026-12` (`renderAnnouncementApp`, her zaman Romence; alıcı, zamanlama, tek seferlik kural 4.2.39–4.2.41 ile aynı). Eski anahtar `pwa-2026-11` satırları eski metinle gider (`renderAnnouncement`).
 - Davet (`invite`, tr / ro) aynı bloğu taşır; en ve e-posta değişikliği iletisi değişmedi. Test: `test/uygulama-duyurusu.test.js`.
 
+## 344. Yükleme Takvimi: toplu yükleme tarihi değişikliği (03.12.2026, 4.6.0)
+Ürün sahibi (02.12.2026): bir günün bütün siparişlerinin, bir müşterinin o günkü siparişlerinin ya da seçilen siparişlerin yükleme tarihi tek işlemde değişsin; yalnızca cam, yüklenmemiş; önizleme zorunlu; müşteri başına tek bildirim, gerekçe ve tarih yok; geri alma.
+- Tek kural `server/loading/bulk-ship-date.js` (`planBulkMove` = önizleme ve onayın ortak hesabı, `previewBulkMove`, `commitBulkMove`, `undoBulkMove`, `listBulkBatches`). Yetki `ORDER_REVIEW` (yeni rol / yetki yok); firma adı `CUSTOMER_NAME_VIEW` yoksa sunucuda maskeli.
+- Kapsam: kullanıcının `orderScope`'u + `GLASS_ORDER` + beklemede değil + iptal değil + takvim günü = gün; yüklenmiş (CLOSED ya da yükleme onayı kalemi) gizli. Seçimde listede olmayan sipariş → `PROFILE_ORDER` / `BAD_ORDER`.
+- Engeller (seçilemez): gerçek yükleme tarihi (`ACTUAL_DATE`), misafir taşıyan sandık (`HOSTS_GUEST`), misafir sipariş yönetici dışında (`GUEST`), ortak sandığın taşınamayan üyesi (`SHARED_CRATE_LOCKED`); seçime bağlı: ortak sandığın eksik seçimi (`SHARED_CRATE_PARTIAL` — kalanı otomatik seçilmez).
+- Onay: kilitler `loading-confirmation` → `crates:<gün>` (sıralı) → aynı `formKey` / hedef gün onaylı mı → plan yeniden → parmak izi (`STALE`) → ortak sandıklar önce taşınır (bağlar korunur, numara ilk boş) → her sipariş `runOrderAction(set_ship_date)` aynı işlemde → siparişlerin tek tek `ORDER_SHIP_DATE` satırları `SKIPPED` → `LoadingDateBatch` → bildirim açıksa müşteri başına bir `ORDER_SHIP_DATE_BULK` (e-posta `customerFirm`, zil `customer`; payload yalnızca sipariş no / id) → denetim `LOADING_DATE_BULK_MOVED`. Zil bildirimi işlem sonrası `deliverInAppNow`.
+- Geri alma: yalnızca tarih; satış kendi işlemini, `OFFER_SEND` her işlemi; bir kez (`undoOfId` benzersiz + kilit); siparişlerden biri yüklendiyse, tarihi sonradan değiştiyse (son `SHIP_DATE` olayı kayıttaki değilse) ya da kapsam dışıysa hiçbiri (`UNDO_BLOCKED`). Geri alma işlemi geri alınmaz.
+- `LoadingDateBatch` güncellenemez / silinemez (tetikleyici). En çok 150 sipariş / işlem. `set_ship_date` değişmedi. Test: `test/bulk-ship-date.test.js`, `test/db/bulk-ship-date.test.js`.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

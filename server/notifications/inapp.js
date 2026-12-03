@@ -110,6 +110,9 @@ export const INAPP_RULES = {
   },
   // Yükleme
   ORDER_SHIP_DATE: { to: () => ['customer'] },
+  // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteri başına tek bildirim ("Yükleme gününüz değişti." + kendi
+  // sipariş numaraları); tek tek "tarih değişti" bildirimi yazılmaz. Tarih ve gerekçe bildirime girmez.
+  ORDER_SHIP_DATE_BULK: { to: () => ['customer'], link: () => '/siparisler' },
   ORDER_SHIPPED: { to: () => ['customer'] },
   LOADING_NOT_LOADED: { to: () => ['loading', 'orderSales'], link: dayLink('#yuklenmeyen') },
   LOADING_REPLANNED: { to: () => ['customer', 'orderSales'], link: dayLink() },
@@ -269,8 +272,12 @@ async function fanOut(db, row) {
     ...(payload.approval && typeof payload.approval === 'object'
       ? { approval: 1, ...('due' in payload.approval ? { due: approvalDueText(payload.approval.due) ?? '' } : {}) } : {}),
   };
+  // Toplu tarih değişikliği: olayın bütün siparişleri (aynı firmanın — kuyruk verisi); gün yazılmaz
+  const orderNo = row.type === 'ORDER_SHIP_DATE_BULK' && Array.isArray(payload.orderNos)
+    ? payload.orderNos.map(String).filter((n) => /^[A-Za-z0-9-]{2,40}$/.test(n)).slice(0, 30).join(', ') || order.orderNo
+    : order.orderNo;
   return createNotifications(db, {
-    key: `outbox:${row.id}`, type: row.type, users, orderId: order.id, orderNo: order.orderNo, firmName: order.customer?.name ?? null,
+    key: `outbox:${row.id}`, type: row.type, users, orderId: order.id, orderNo, firmName: order.customer?.name ?? null,
     params, link: rule.link ? rule.link(order, payload) : orderLink(order),
   });
 }

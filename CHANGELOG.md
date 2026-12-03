@@ -4,6 +4,16 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.6.0 — 03.12.2026 — Yükleme Takvimi: toplu yükleme tarihi değişikliği (karar 344)
+- Yükleme Takvimi'nde seçili günde üç yeni düğme: "Tüm günü taşı", her firma satırında "Tarih değiştir" ve "İşlem geçmişi". Yalnızca yükleme tarihi yetkisi olan iç ekip (yönetici, yönetici yardımcısı, satış); satış firma adlarını her yerde maskeli görür.
+- Yalnızca yüklenmemiş CAM siparişleri. Profil siparişi ve yüklenmiş sipariş hiçbir listede yer almaz ve doğrudan istekte de reddedilir.
+- Panel: kapsamdaki / taşınabilir / geçici olarak taşınamaz sayıları, firma ve gün için üç durumlu seçim kutuları, canlı sipariş / müşteri / m² toplamı, yeni tarih, isteğe bağlı gerekçe, "Müşterilere bildirim gönder" (açık). "Değişiklikleri önizle" zorunlu: taşınacak / seçilmeyen / sistemin taşımadığı siparişler (nedeniyle), taşınacak sandıklar, bildirim ve gerekçe, iki günün önce / sonra yoğunluğu; ardından "Onayla ve taşı".
+- Her sipariş mevcut tek sipariş tarih işlemiyle, hepsi tek veritabanı işleminde taşınır: biri olmazsa hiçbiri taşınmaz. Önizlemeden sonra değişiklik olduysa yeniden önizleme istenir; çift tıklama ikinci işlem yazmaz. Hedef gün onaylanmış olamaz; açık geçmiş gün seçilebilir.
+- Ortak sandıktaki siparişler birlikte taşınır; eksik seçimde uyarı çıkar ve kalanlar kendiliğinden seçilmez. Sandık silinmez; yeni günde numarası doluysa mevcut kuralla kayar. Başka firmanın sandığıyla giden siparişi yalnızca yönetici taşır (bağ mevcut işlevle kalkar).
+- Bildirim: müşteri (firma) başına TEK bildirim — "Yükleme gününüz değişti." / "Data încărcării dumneavoastră a fost modificată." Tarih ve gerekçe müşteriye yazılmaz; gerekçe yalnızca iç geçmişte. Bildirim kapalıysa hiç gönderilmez.
+- İşlem geçmişi: yıl dahil tarih, kapsam, yapan, gerekçe, "Detayları gör" ve "Geri al" (satış yalnızca kendi işlemini, yönetici her işlemi). Sonradan yüklenen, tarihi yeniden değişen ya da yetki dışında kalan sipariş varsa geri alma yapılmaz. Kayıtlar silinmez (veritabanı kuralı).
+- Yeni tablo `LoadingDateBatch` (yalnızca ekleme yapan migration). Tek sipariş tarih değişikliği, onaylar, durumlar, çizimler, fiyatlar, proforma / fatura, stok ve profil akışları değişmedi.
+
 ## 4.5.9 — 02.12.2026 — Mobil uygulama duyurusu + davet e-postasında aynı blok (karar 343)
 - Yönetici → Duyuru sayfası artık yeni duyuruyu hazırlar: GKH TAKİP uygulaması Google Play ve App Store'da; en önemli kısım turuncu kutudaki "indirdikten sonra bildirimleri açın" uyarısı ve 5 kısa adım. Duyuru her zaman Romence; firma başına bir e-posta, mali belge adresine. Duyuru yalnızca yönetici "Kuyruğa al" dediğinde gider.
 - Yeni müşterinin davet (şifre belirleme) e-postası, Türkçe ve Romence, aynı bloğu taşır: iki mağaza düğmesi + bildirim uyarısı. Kod ve "Hesabı etkinleştir" düğmesi değişmedi; İngilizce davet ve e-posta değişikliği iletisi değişmedi.

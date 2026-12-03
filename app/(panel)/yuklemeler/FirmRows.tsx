@@ -23,6 +23,8 @@ export function FirmRows(props: {
   /** Belge işlemlerinin adresleri; null: rol belge işlemlerini görmez (yalnızca Sandık) */
   to: { pdf: string; xlsx: string; summary: string } | null;
   open?: { orders?: boolean; crates?: boolean };
+  /** Ek işlem (toplu yükleme tarihi değişikliği — "Tarih değiştir"); verilmezse satır eskisi gibidir */
+  extra?: ReactNode;
   m: { toggle: string; crates: string; pdf: string; xlsx: string; summary: string; actions: string };
 }) {
   const [orders, setOrders] = useState(!!props.open?.orders);
@@ -62,6 +64,7 @@ export function FirmRows(props: {
               {props.to && <Link className="btn" href={props.to.summary} data-action="summary">{props.m.summary}</Link>}
               <button type="button" className={`btn${crates ? ' active' : ''}`} aria-expanded={crates} aria-controls={cratesId} data-action="crates" onClick={() => setCrates((v) => !v)}>{props.m.crates}</button>
             </div>
+            {props.extra && <div className="firm-acts-line" data-acts-line="date">{props.extra}</div>}
           </div>
         </td>
       </tr>

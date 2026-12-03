@@ -134,7 +134,8 @@ test('A2: çizim onayı ve DWG yanıtları değişmedi (atanmış çizimci + ilg
 });
 
 // ---------------------------------------------------------------- A4: müşteri firması
-const FIRM_WIDE = ['ORDER_OFFER_SENT', 'ORDER_OFFER_UPDATED', 'ORDER_PRODUCTION_APPROVAL_REQUESTED', 'ORDER_PRODUCTION_APPROVAL_REMINDER'];
+const FIRM_WIDE = ['ORDER_OFFER_SENT', 'ORDER_OFFER_UPDATED', 'ORDER_PRODUCTION_APPROVAL_REQUESTED', 'ORDER_PRODUCTION_APPROVAL_REMINDER', 'ORDER_SHIP_DATE_BULK'];
+// ORDER_SHIP_DATE_BULK (4.6.0, karar 344): müşteri başına TEK toplu olay — firmanın siparişleri farklı kişilerce açılmış olabilir, firma geneline gider
 const LEGACY_CUSTOMER = ['ORDER_DWG_FAULTY', 'ORDER_DWG_FAULTY_UNDONE', 'ORDER_DRAWING_UPLOADED', 'ORDER_PROFILE_OFFER_SENT', 'ORDER_PROFORMA', 'ORDER_INVOICED', 'ORDER_SHIP_DATE', 'ORDER_DELIVERY_DATE_CHANGED', 'ORDER_PICKUP_MOVED'];
 
 test('A4: teklif ve üretim onayı olayları → firmanın bütün etkin, e-postası açık kullanıcıları + firma adresi; tercihi kapalı / pasif / sonradan açılan / başka firma yok', async () => {

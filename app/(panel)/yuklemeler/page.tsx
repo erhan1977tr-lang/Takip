@@ -19,6 +19,10 @@ import { FirmRows } from './FirmRows';
 import { guestCrateAction } from './actions';
 import { LoadingConfirm } from './LoadingConfirm';
 import { LoadingBilling } from './LoadingBilling';
+import { BulkOpenButton, BulkShipDate, type BulkRow } from './BulkShipDate';
+import { db } from '@/lib/db';
+import { actorOf } from '@/lib/actor';
+import { planBulkMove } from '@/server/loading/bulk-ship-date.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +32,14 @@ type Row = DayFirm['rows'][number];
 
 const kg = (n: number) => fmtNum(n, 0);
 const dash = (n: number) => (n ? String(n) : '–');
+
+/** Toplu tarih değişikliği panelinin ilk verisi: günün yüklenmemiş cam siparişleri (adlar role göre maskeli — sunucuda) */
+async function bulkData(user: CurrentUser, day: string): Promise<{ rows: BulkRow[]; totals: { inScope: number; movable: number; blocked: number } }> {
+  const plan = await planBulkMove(db, { actor: await actorOf(user), day });
+  const pick = (o: BulkRow): BulkRow => ({ id: o.id, orderNo: o.orderNo, title: o.title, customerId: o.customerId, customerName: o.customerName, m2: o.m2, guest: o.guest, group: o.group, fixed: o.fixed });
+  const rows = [...plan.move, ...plan.blocked, ...plan.notSelected].map(pick).sort((a, b) => a.customerName.localeCompare(b.customerName) || a.orderNo.localeCompare(b.orderNo, undefined, { numeric: true }));
+  return { rows, totals: plan.totals };
+}
 
 type Noun = keyof Dict['orders']['units'];
 /** Sayı + birim: "3 sipariş". Romencede birim sayıya göre çekimlenir (1 comandă, 2 comenzi, 20 de comenzi). */
@@ -269,10 +281,13 @@ async function DayDetail({ user, day, sum, crates, money, isCustomer, sp }: { us
   // Müşteri: misafir yük ilişkisi (karar 254) — yalnızca müşterinin taraf olduğu bağlar (lib/loading.ts)
   const rel = isCustomer ? await customerCrateRelations(user, day) : null;
   const relations = rel && (rel.away.length || rel.hosted.length) ? rel : null;
+  // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): yalnızca yükleme tarihi yetkisi olan iç ekip; listeyi sunucu belirler
+  const bulk = !isCustomer && userCan(user, 'ORDER_REVIEW') ? await bulkData(user, day) : null;
   return (
     <div className="card" id="gun">
       <div className="section-head">
         <h2>{t('loading.day.title', { date: fmtDate(`${day}T12:00:00Z`) })} <span className="badge">{count('order', total.orders)}</span></h2>
+        {bulk && <BulkShipDate day={day} rows={bulk.rows} totals={bulk.totals} m={m.loading.bulk} historyHref="/yuklemeler/tarih-gecmisi" />}
       </div>
       {!isCustomer && sp.sandik && <div className="alert alert-ok">{t(`loading.guest.ok.${sp.sandik === 'removed' ? 'removed' : 'assigned'}` as MsgKey)}</div>}
       {!isCustomer && sp.sandikHata && <div className="alert alert-error">{t(`loading.guest.errors.${GUEST_ERRORS.includes(sp.sandikHata) ? sp.sandikHata : 'NOT_FOUND'}` as MsgKey)}</div>}
@@ -311,7 +326,7 @@ async function DayDetail({ user, day, sum, crates, money, isCustomer, sp }: { us
           </p>
           {isCustomer
             ? <CustomerDay firm={firms[0]} money={money} t={t} />
-            : <FirmTable user={user} day={day} sum={sum} dayCrates={crates} money={money} sp={sp} t={t} m={m} />}
+            : <FirmTable user={user} day={day} sum={sum} dayCrates={crates} money={money} sp={sp} t={t} m={m} bulkFirms={bulk ? new Set(bulk.rows.map((r) => r.customerId)) : null} />}
           {relations && <CrateRelationsView rel={relations} t={t} />}
         </>
       )}
@@ -331,7 +346,7 @@ type FirmCol = (typeof FIRM_COLS)[number] | 'factory' | 'offer';
  * (dar masaüstü, telefon) her firma etiketli bir kart olur — sayfa ve tablo yatay kaymaz (app/globals.css → .firm-wrap).
  * Sağdaki işlemler: belge yetkisi olan rolde PDF | Excel | Özet | Sandık; satışta yalnızca Sandık.
  */
-function FirmTable({ user, day, sum, dayCrates, money, sp, t, m }: { user: CurrentUser; day: string; sum: DayFirms; dayCrates: CrateRow[]; money: MoneyView; sp: SP; t: T; m: Dict }) {
+function FirmTable({ user, day, sum, dayCrates, money, sp, t, m, bulkFirms }: { user: CurrentUser; day: string; sum: DayFirms; dayCrates: CrateRow[]; money: MoneyView; sp: SP; t: T; m: Dict; bulkFirms: Set<string> | null }) {
   const { firms, total } = sum;
   const cols = 10 + (money.sales ? 1 : 0) + (money.offer ? 1 : 0);
   const canEdit = userCan(user, 'CRATE_EDIT');
@@ -405,6 +420,7 @@ function FirmTable({ user, day, sum, dayCrates, money, sp, t, m }: { user: Curre
                   {money.offer && <td className="num" data-col="offer" data-label={short('offer')}>{amounts(f.money, 'offer')}</td>}
                 </>
               )}
+              extra={bulkFirms?.has(f.id) ? <BulkOpenButton customerId={f.id} label={t('loading.bulk.moveFirm')} /> : undefined}
               orders={<FirmOrders firm={f} money={money} t={t} />}
               crates={<FirmCrates user={user} firm={f} day={day} dayCrates={dayCrates} rowOf={rowOf} canEdit={canEdit} canPlace={canPlace} t={t} m={m} />}
             />
