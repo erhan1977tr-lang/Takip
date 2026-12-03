@@ -32,7 +32,7 @@ const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? 
 /** Firma satırındaki "Tarih değiştir" düğmesi: paneli o firmanın taşınabilir siparişleri seçili olarak açar */
 export function BulkOpenButton({ customerId, label }: { customerId: string; label: string }) {
   return (
-    <button type="button" className="btn" data-action="bulk-date" data-bulk-firm={customerId}
+    <button type="button" className="btn" data-bulk-open={customerId}
       onClick={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { customerId } }))}>{label}</button>
   );
 }
