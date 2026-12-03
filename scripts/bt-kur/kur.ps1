@@ -19,7 +19,10 @@ if ($back -ne $plain) { Write-Host 'Anahtar dosyası doğrulanamadı.' -Foregrou
 Write-Host 'Anahtar kaydedildi.' -ForegroundColor Green
 
 $script = Join-Path $Here 'bt-kur.ps1'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""
+# Görev gizli-baslat.vbs ile başlar: PowerShell penceresi hiç görünmez (görünür pencere kapatılınca denemeler yarıda kalıyordu)
+$launcher = Join-Path $Here 'gizli-baslat.vbs'
+if (-not (Test-Path $launcher)) { Write-Host 'gizli-baslat.vbs bu klasörde olmalı.' -ForegroundColor Red; exit 1 }
+$action = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\wscript.exe" -Argument "`"$launcher`"" -WorkingDirectory $Here
 $triggers = @('07:00', '12:30', '15:00') | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -ExecutionTimeLimit (New-TimeSpan -Minutes 75) -MultipleInstances IgnoreNew
