@@ -24,14 +24,15 @@ test('taşıma mevcut tek sipariş işlemiyle yapılır; profil / depo koduna do
   assert.ok(!/\.(delete|deleteMany)\(/.test(src), 'kayıt silinmez');
 });
 
-test('müşteri bildirimi gerekçe ve tarih taşımaz', () => {
+test('müşteri bildirimi yeni günü taşır; gerekçe, eski gün ve sipariş bağlantısı taşımaz', () => {
   const src = read('server/loading/bulk-ship-date.js');
   const call = src.slice(src.indexOf('enqueueOutbox(tx, { type: BULK_EVENT'));
   const payload = call.slice(0, call.indexOf('\n'));
-  assert.ok(!/reason|toDay|fromDay|day/.test(payload.replace('BULK_EVENT', '')), payload);
+  assert.ok(payload.includes('newDay: toDay'), payload);
+  assert.ok(!/reason|fromDay|\bday\b|link/.test(payload.replace('BULK_EVENT', '')), payload);
   for (const lang of ['tr', 'ro']) {
     const notify = read(`server/i18n/${lang}/notify.js`);
-    assert.ok(notify.includes(lang === 'tr' ? "'Yükleme gününüz değişti.'" : "'Data încărcării dumneavoastră a fost modificată.'"));
+    assert.ok(notify.includes(lang === 'tr' ? "'Yükleme gününüz değişti. Yeni yükleme günü: {date}.'" : "'Data încărcării dumneavoastră a fost modificată. Noua dată de încărcare: {date}.'"));
   }
 });
 

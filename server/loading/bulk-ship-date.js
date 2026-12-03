@@ -9,10 +9,12 @@
 //   Ortak sandık: aynı sandıktaki siparişler birlikte taşınır. Sandığın siparişlerinin yalnızca bir kısmı seçildiyse o
 //   siparişler taşınmaz (kısa uyarı) — kalanlar kendiliğinden seçilmez. Sandık silinmez, içeriği / bağları korunur;
 //   numarası yeni günde doluysa mevcut kuralla (ilk boş numara) değişir.
-//   Misafir yük ("Özel durum"): misafir siparişi yalnızca yönetici taşır (bağ mevcut işlevle kalkar — kısa bilgi);
-//   başka firmanın siparişini taşıyan sandığın siparişleri taşınmaz.
+//   Misafir yük ("Özel durum", 4.6.4): misafir sipariş, onu taşıyan sandığın bütün siparişleri ve (sandığında ev sahibinin
+//   kendi siparişi yoksa ya da sandık henüz seçilmediyse) ev sahibi firmanın o günkü siparişleri bir gruptur: hepsi seçilirse
+//   ("Tüm günü taşı" dahil) birlikte taşınır, sandık ve misafir bağı yeni günde aynen kalır, sandık bildirimi yazılmaz.
+//   Grup bölünürse (yalnızca misafir ya da yalnızca ev sahibi) hiçbiri taşınmaz (GUEST_PARTIAL).
 //   Bildirim: siparişlerin tek tek "tarih değişti" olayı bildirime dönüşmez; müşteri başına TEK toplu olay yazılır
-//   (BULK_EVENT — metin yalnızca "Yükleme gününüz değişti.", tarih ve gerekçe yok). Bildirim kapalıysa hiç yazılmaz.
+//   (BULK_EVENT — "Yükleme gününüz değişti. Yeni yükleme günü: …"; gerekçe ve sipariş yok). Bildirim kapalıysa yazılmaz.
 //   Önizleme hiçbir şey yazmaz; onay, önizlemenin parmak izi değiştiyse reddedilir (STALE → yeni önizleme).
 //   Tekrar engeli: formKey (benzersiz) — çift tıklama / eşzamanlı istek ikinci işlem yazmaz.
 //   Geri alma: yalnızca tarih geri alınır; işlemden sonra yüklenen, tarihi yeniden değişen ya da kullanıcının kapsamından
@@ -33,7 +35,7 @@ export const BULK_EVENT = 'ORDER_SHIP_DATE_BULK';
 export const BULK_MAX = 150;
 export const REASON_MAX = 500;
 /** Taşınamama nedenleri (geçici engeller — yüklenmiş sipariş burada hiç yoktur) */
-export const BLOCK_REASONS = ['ACTUAL_DATE', 'GUEST', 'HOSTS_GUEST', 'SHARED_CRATE_PARTIAL', 'SHARED_CRATE_LOCKED'];
+export const BLOCK_REASONS = ['ACTUAL_DATE', 'GUEST_PARTIAL', 'GUEST_LOCKED', 'SHARED_CRATE_PARTIAL', 'SHARED_CRATE_LOCKED'];
 
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 const isId = (v) => typeof v === 'string' && /^[a-z0-9]{8,40}$/i.test(v);
@@ -91,33 +93,19 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   const visible = all.filter((o) => !hidden(o));
   const byId = new Map(visible.map((o) => [o.id, o]));
   const customerIds = [...new Set(visible.map((o) => o.customerId))];
+  const ids = visible.map((o) => o.id);
+  // Günün sandıkları: listedeki firmaların sandıkları + listedeki bir siparişi (misafir yük) taşıyan başka firma sandıkları
   const crates = customerIds.length ? await db.crate.findMany({
-    where: { shipDay: dayDate(day), customerId: { in: customerIds } },
+    where: { shipDay: dayDate(day), OR: [{ customerId: { in: customerIds } }, { orders: { some: { orderId: { in: ids } } } }] },
     select: { id: true, crateNo: true, customerId: true, orders: { select: { orderId: true, order: { select: { customerId: true } } } } },
     orderBy: { crateNo: 'asc' },
   }) : [];
-  // Misafir: o gün başka firmanın sandığında giden ya da ev sahibi firması seçilmiş sipariş
-  const ids = visible.map((o) => o.id);
-  const foreign = ids.length ? await db.crateOrder.findMany({
-    where: { orderId: { in: ids }, crate: { shipDay: dayDate(day), customerId: { not: null } } },
-    select: { orderId: true, crate: { select: { customerId: true } } },
-  }) : [];
-  const guestIds = new Set(foreign.filter((f) => f.crate.customerId !== byId.get(f.orderId)?.customerId).map((f) => f.orderId));
-  for (const o of visible) if (o.guestHostId) guestIds.add(o.id);
-  // Başka firmanın siparişini taşıyan sandığın kendi siparişleri
-  const hostsGuest = new Set();
-  for (const c of crates) {
-    if (c.orders.some((x) => x.order.customerId !== c.customerId)) for (const x of c.orders) if (x.order.customerId === c.customerId) hostsGuest.add(x.orderId);
-  }
   /** Seçimden bağımsız engel */
-  const staticBlock = (o) => {
-    if (o.actualShipDate) return 'ACTUAL_DATE';
-    if (hostsGuest.has(o.id)) return 'HOSTS_GUEST';
-    // Misafir yük / sandık bağı olan sipariş herkes için (yönetici dahil) engelli: bağ elle kaldırılır, toplu işlem kaldırmaz
-    if (guestIds.has(o.id)) return 'GUEST';
-    return null;
-  };
-  // Ortak sandık grupları (aynı firmanın en az iki siparişi aynı sandıkta): birleşim-bulma
+  const staticBlock = (o) => (o.actualShipDate ? 'ACTUAL_DATE' : null);
+  // Birlikte taşınması gereken gruplar (birleşim-bulma): aynı sandıktaki bütün siparişler (kendi + misafir yük) ve misafir
+  // siparişle ev sahibi firmanın o günkü siparişleri. Grup bütün olarak seçilirse taşınır (sandıklar ve misafir bağı yeni
+  // günde aynen kalır); bölünürse grubun hiçbiri taşınmaz (karar 344 — Erhan, 03.12.2026: misafir yük yalnızca parçalı
+  // taşımayı engeller).
   const parent = new Map();
   const find = (x) => {
     while (parent.get(x) !== x) x = parent.get(x);
@@ -128,13 +116,28 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
     const ra = find(a), rb = find(b);
     if (ra !== rb) parent.set(ra, rb);
   };
+  const guestIds = new Set();
   const shared = [];
   for (const c of crates) {
-    const own = c.orders.filter((x) => x.order.customerId === c.customerId).map((x) => x.orderId);
-    if (own.length >= 2) {
-      shared.push({ crate: c, own });
-      for (let i = 1; i < own.length; i++) union(own[0], own[i]);
+    const linked = c.orders.map((x) => x.orderId);
+    const guests = c.customerId ? c.orders.filter((x) => x.order.customerId !== c.customerId).map((x) => x.orderId) : [];
+    for (const g of guests) guestIds.add(g);
+    if (linked.length >= 2 || guests.length) shared.push({ crate: c, linked, guest: guests.length > 0 });
+    for (let i = 1; i < linked.length; i++) union(linked[0], linked[i]);
+    // Sandıkta ev sahibinin kendi siparişi yoksa misafir yük ev sahibi firmanın o günkü siparişleriyle birlikte taşınır
+    if (guests.length && guests.length === linked.length) {
+      const hostOrders = all.filter((o) => o.customerId === c.customerId).map((o) => o.id);
+      if (hostOrders.length) for (const h of hostOrders) union(guests[0], h);
+      else union(guests[0], `nohost:${c.id}`);
     }
+  }
+  // Ev sahibi firması seçilmiş (sandığı henüz seçilmemiş) misafir sipariş: ev sahibi firmanın o günkü siparişleriyle birlikte
+  for (const o of visible) {
+    if (!o.guestHostId) continue;
+    guestIds.add(o.id);
+    const hostOrders = all.filter((x) => x.customerId === o.guestHostId).map((x) => x.id);
+    if (hostOrders.length) for (const h of hostOrders) union(o.id, h);
+    else union(o.id, `nohost:${o.id}`);
   }
   const groups = new Map();
   for (const x of parent.keys()) {
@@ -142,18 +145,23 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
     if (!groups.has(r)) groups.set(r, []);
     groups.get(r).push(x);
   }
-  // Ortak sandığın siparişlerinden biri taşınamıyorsa grubun hiçbiri taşınamaz (seçimden bağımsız)
-  const locked = new Set();
+  const guestGroup = (members) => members.some((id) => guestIds.has(id) || id.startsWith('nohost:'));
+  // Grubun bir siparişi taşınamıyorsa (yüklenmiş, beklemede, listede yok, ev sahibi firma bu gün yüklenmiyor) hiçbiri
+  // taşınamaz (seçimden bağımsız)
+  const locked = new Map();
   for (const members of groups.values()) {
-    if (members.some((id) => !byId.has(id) || staticBlock(byId.get(id)))) for (const id of members) locked.add(id);
+    if (members.some((id) => !byId.has(id) || staticBlock(byId.get(id)))) {
+      const why = guestGroup(members) ? 'GUEST_LOCKED' : 'SHARED_CRATE_LOCKED';
+      for (const id of members) locked.set(id, why);
+    }
   }
   /** Seçimden bağımsız engel (ekranda seçilemez) */
-  const fixedBlock = (o) => staticBlock(o) ?? (locked.has(o.id) ? 'SHARED_CRATE_LOCKED' : null);
+  const fixedBlock = (o) => staticBlock(o) ?? locked.get(o.id) ?? null;
   const selected = new Set(orderIds ?? visible.filter((o) => !fixedBlock(o)).map((o) => o.id));
   const groupBlock = new Map();
   for (const members of groups.values()) {
     if (!members.some((id) => selected.has(id)) || members.some((id) => locked.has(id))) continue;
-    if (members.some((id) => !selected.has(id))) for (const id of members) groupBlock.set(id, 'SHARED_CRATE_PARTIAL');
+    if (members.some((id) => !selected.has(id))) for (const id of members) groupBlock.set(id, guestGroup(members) ? 'GUEST_PARTIAL' : 'SHARED_CRATE_PARTIAL');
   }
   const row = (o) => ({
     id: o.id, orderNo: o.orderNo, title: o.title ?? null, customerId: o.customerId, customerName: nameFor(actor, o.customer?.name),
@@ -180,15 +188,16 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   }
   const crateMoves = [];
   const taken = new Set();
-  const plan = (c, orderNos) => {
+  const plan = (c, orderNos, first = false) => {
     let no = c.crateNo;
     while (used.has(no)) no++;
     used.add(no);
     taken.add(c.id);
-    crateMoves.push({ id: c.id, customerId: c.customerId, customerName: nameFor(actor, visible.find((o) => o.customerId === c.customerId)?.customer?.name), from: c.crateNo, to: no, orderNos, shared: orderNos.length > 1 });
+    crateMoves.push({ id: c.id, customerId: c.customerId, customerName: nameFor(actor, visible.find((o) => o.customerId === c.customerId)?.customer?.name), from: c.crateNo, to: no, orderNos, shared: first || orderNos.length > 1 });
   };
   const noOf = (id) => byId.get(id)?.orderNo ?? '';
-  for (const s of shared) if (s.own.every((id) => moving.has(id))) plan(s.crate, s.own.map(noOf));
+  // Önce taşınan sandıklar: bütün siparişleri (kendi + misafir yük) taşınan ortak / misafirli sandıklar — bağlar korunur
+  for (const sc of shared) if (sc.linked.every((id) => moving.has(id))) plan(sc.crate, sc.linked.map(noOf), true);
   for (const c of crates) {
     if (taken.has(c.id)) continue;
     const linked = c.orders.map((x) => x.orderId);
@@ -206,6 +215,8 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   const sum = (list) => ({ orders: list.length, m2: round3(list.reduce((s, o) => s + o.m2, 0)), customers: new Set(list.map((o) => o.customerId)).size });
   return {
     day, toDay, fingerprint, move, blocked, notSelected, crates: crateMoves,
+    // Misafir siparişler en son taşınır (ev sahibi firma yeni günde yüklüyor olmalı — set_ship_date'in misafir bağı kuralı)
+    lastIds: move.filter((o) => guestIds.has(o.id)).map((o) => o.id),
     totals: { inScope: visible.length, movable: visible.filter((o) => !fixedBlock(o)).length, blocked: visible.filter((o) => fixedBlock(o)).length },
     summary: sum(move),
     scope: scopeOf(move, visible, fixedBlock),
@@ -334,7 +345,9 @@ async function moveInTx(tx, { actor, day, toDay, orderIds, fingerprint, reason, 
   const date = new Date(`${toDay}T12:00:00Z`);
   const outboxIds = [];
   const records = [];
-  for (const o of plan.move) {
+  const last = new Set(plan.lastIds);
+  const ordered = [...plan.move.filter((o) => !last.has(o.id)), ...plan.move.filter((o) => last.has(o.id))];
+  for (const o of ordered) {
     const r = await runOrderAction(inTx, { orderId: o.id, action: 'set_ship_date', actor, payload: { date, expectedVersion: o.version } });
     outboxIds.push(...r.outboxIds);
     const ev = await tx.orderEvent.findFirst({ where: { orderId: o.id, event: 'SHIP_DATE' }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { id: true } });
@@ -355,7 +368,7 @@ async function moveInTx(tx, { actor, day, toDay, orderIds, fingerprint, reason, 
   if (notify) {
     for (const cid of customers) {
       const mine = records.filter((r) => r.customerId === cid);
-      const row = await enqueueOutbox(tx, { type: BULK_EVENT, orderId: mine[0].orderId, payload: { orderIds: mine.map((r) => r.orderId), orderNos: mine.map((r) => r.orderNo), batchId: batch.id, actorId: actor.id } });
+      const row = await enqueueOutbox(tx, { type: BULK_EVENT, orderId: mine[0].orderId, payload: { newDay: toDay, orderIds: mine.map((r) => r.orderId), orderNos: mine.map((r) => r.orderNo), batchId: batch.id, actorId: actor.id } });
       bulkOutbox.push(row.id);
     }
   }

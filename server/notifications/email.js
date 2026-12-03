@@ -267,7 +267,7 @@ const fmtTime = (d, timeZone) => new Intl.DateTimeFormat('ro-RO', { timeZone, da
  */
 export function renderNotification({ type, order, createdAt, recipient, appUrl, timeZone, revision = null, payload = null, change = null }) {
   const t = (k, params) => translate(recipient.locale, k, params);
-  if (type === 'ORDER_SHIP_DATE_BULK') return renderBulkShipDate({ recipient, t });
+  if (type === 'ORDER_SHIP_DATE_BULK') return renderBulkShipDate({ recipient, t, payload });
   // Müşteri üretim onayı (4.2.1): yalnızca müşteriye giden "teklif gönderildi / güncellendi" e-postasında, olay onay
   // bekleyen bir sürümü taşıyorsa (kuyruk verisi payload.approval — gönderim anında yazılır)
   const approval = !recipient.role && (type === 'ORDER_OFFER_SENT' || type === 'ORDER_OFFER_UPDATED' || type === 'ORDER_PRODUCTION_APPROVAL_REQUESTED' || type === 'ORDER_PRODUCTION_APPROVAL_REMINDER')
@@ -321,11 +321,13 @@ ${extra ? `<p style="color:#6b7280;margin:12px 0 0">${esc(extra)}</p>` : ''}${de
 
 
 /**
- * Toplu yükleme tarihi değişikliğinin müşteri e-postası (4.6.0, karar 344; PR #56 incelemesi): müşteriye gösterilen tek metin
- * "Yükleme gününüz değişti." — sipariş numarası, tarih, gerekçe, bağlantı ya da ek açıklama yazılmaz.
+ * Toplu yükleme tarihi değişikliğinin müşteri e-postası (4.6.0, karar 344; 4.6.4 — Erhan: yeni tarih yazılır): müşteriye
+ * gösterilen tek metin "Yükleme gününüz değişti. Yeni yükleme günü: GG.AA.YYYY." — sipariş numarası, gerekçe, bağlantı ya da
+ * ek açıklama yazılmaz. Yeni günü taşımayan eski kuyruk satırı eski cümleyle gider.
  */
-function renderBulkShipDate({ recipient, t }) {
-  const what = t('notify.bulkShipDate.message');
+function renderBulkShipDate({ recipient, t, payload }) {
+  const day = payload?.newDay;
+  const what = isDay(day) ? t('notify.bulkShipDate.message', { date: dmyOf(day) }) : t('notify.bulkShipDate.messageNoDate');
   return { subject: what, text: what, html: brandedHtml({ lang: recipient.locale, title: what, body: `<p style="margin:0">${esc(what)}</p>` }) };
 }
 
