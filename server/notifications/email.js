@@ -72,6 +72,9 @@ export const NOTIFY_RULES = {
   ORDER_PROFORMA: () => ['customer'],
   ORDER_INVOICED: () => ['customer'],
   ORDER_SHIP_DATE: () => ['customer'],
+  // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteri başına TEK e-posta, firmanın bütün etkin kullanıcılarına
+  // (tercihine göre) + firma adresi. Metin yalnızca "Yükleme gününüz değişti." + sipariş numaraları — tarih ve gerekçe yazılmaz.
+  ORDER_SHIP_DATE_BULK: () => ['customerFirm'],
   // Profil teslim günü (Paket 8, karar 194): yöneticinin değişikliği / depoya iletilirken kayma → müşteriye (tercihine göre)
   ORDER_DELIVERY_DATE_CHANGED: () => ['customer'],
   ORDER_PICKUP_MOVED: () => ['customer'],
@@ -264,6 +267,7 @@ const fmtTime = (d, timeZone) => new Intl.DateTimeFormat('ro-RO', { timeZone, da
  */
 export function renderNotification({ type, order, createdAt, recipient, appUrl, timeZone, revision = null, payload = null, change = null }) {
   const t = (k, params) => translate(recipient.locale, k, params);
+  if (type === 'ORDER_SHIP_DATE_BULK') return renderBulkShipDate({ recipient, t });
   // Müşteri üretim onayı (4.2.1): yalnızca müşteriye giden "teklif gönderildi / güncellendi" e-postasında, olay onay
   // bekleyen bir sürümü taşıyorsa (kuyruk verisi payload.approval — gönderim anında yazılır)
   const approval = !recipient.role && (type === 'ORDER_OFFER_SENT' || type === 'ORDER_OFFER_UPDATED' || type === 'ORDER_PRODUCTION_APPROVAL_REQUESTED' || type === 'ORDER_PRODUCTION_APPROVAL_REMINDER')
@@ -313,6 +317,16 @@ ${extra ? `<p style="color:#6b7280;margin:12px 0 0">${esc(extra)}</p>` : ''}${de
 <p style="margin-top:16px"><a href="${esc(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">${esc(t('notify.open'))}</a></p>
 <p style="color:#6b7280;font-size:12px;margin-bottom:0">${esc(t('notify.footer'))}</p>` });
   return { subject, text, html };
+}
+
+
+/**
+ * Toplu yükleme tarihi değişikliğinin müşteri e-postası (4.6.0, karar 344; PR #56 incelemesi): müşteriye gösterilen tek metin
+ * "Yükleme gününüz değişti." — sipariş numarası, tarih, gerekçe, bağlantı ya da ek açıklama yazılmaz.
+ */
+function renderBulkShipDate({ recipient, t }) {
+  const what = t('notify.bulkShipDate.message');
+  return { subject: what, text: what, html: brandedHtml({ lang: recipient.locale, title: what, body: `<p style="margin:0">${esc(what)}</p>` }) };
 }
 
 /** Not metni (en çok 2000 karakter): firma adı maskeli role e-posta adresleri de maskeli (server/orders/order-view.js ile aynı) */

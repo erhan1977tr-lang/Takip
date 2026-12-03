@@ -170,9 +170,11 @@ test('müşteri bildirimleri (karar 166): müşteriye yalnızca kendi siparişin
   // profil siparişinin tahmini teslim günü yönetici tarafından değiştirildi / depoya iletilirken depo kuralıyla ileri kaydı.
   // ORDER_NOTE_ADDED (Paket 9, karar 199): iç ekibin müşteriye açık mesajı — müşterinin kendi mesajı iç ekibe gider (aşağıda)
   // ORDER_DWG_FAULTY_UNDONE (3.90.0, karar 285): hatalı kararı geri alındı — hatalı kararını alan müşteri düzeltme gerekmediğini öğrenir
+  // ORDER_SHIP_DATE_BULK (4.6.0, karar 344): toplu yükleme tarihi değişikliği — müşteri başına tek "Yükleme gününüz değişti."
   assert.deepEqual(toCustomer, [
     'LOADING_REPLANNED', 'ORDER_DELIVERY_DATE_CHANGED', 'ORDER_DRAWING_UPLOADED', 'ORDER_DWG_FAULTY', 'ORDER_DWG_FAULTY_UNDONE', 'ORDER_INVOICED', 'ORDER_NOTE_ADDED', 'ORDER_OFFER_SENT', 'ORDER_OFFER_UPDATED',
     'ORDER_PICKUP_MOVED', 'ORDER_PRODUCTION_APPROVAL_REMINDER', 'ORDER_PRODUCTION_APPROVAL_REQUESTED', 'ORDER_PROFILE_OFFER_SENT', 'ORDER_PROFORMA', 'ORDER_SHIPPED', 'ORDER_SHIP_DATE',
+    'ORDER_SHIP_DATE_BULK',
   ]);
   // ORDER_PRODUCTION_APPROVAL_REQUESTED (karar 305): mevcut siparişin geçişte açılan üretim onayı talebi — müşterinin onay kartına
   assert.equal(INAPP_RULES.ORDER_PRODUCTION_APPROVAL_REQUESTED.link(glass, {}), '/siparisler/o1#uretim-onayi');

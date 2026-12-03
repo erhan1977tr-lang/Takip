@@ -27,6 +27,8 @@ export default {
     reminder: 'Memento: se așteaptă aprobarea dvs. pentru producție',
   },
   types: {
+    // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteriye yalnızca mesaj (tarih / gerekçe yok)
+    ORDER_SHIP_DATE_BULK: { title: 'Modificare în bloc a datei de încărcare', customer: 'Data încărcării dumneavoastră a fost modificată.' },
     PUSH_TEST: { title: 'Notificare de test: notificările TAKİP pe telefon funcționează', customer: 'Notificare de test: notificările TAKİP pe telefon funcționează' },
     LOADING_NOT_LOADED: { title: 'Sticlă neîncărcată: este necesară replanificarea' },
     LOADING_REPLANNED: { title: 'Sticla neîncărcată a fost replanificată', customer: 'Sticla neîncărcată a fost replanificată la o nouă zi de încărcare' },

@@ -664,6 +664,18 @@ summary { cursor: pointer; }
 /* ---------- 9 · ekrana özel parçalar ---------- */
 /* yükleme takvimi */
 .stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* toplu yükleme tarihi değişikliği (4.6.0, karar 344) — BulkShipDate.tsx */
+.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bulk-tools { margin-left: auto; }
+.bulk-modal h3 { margin: 16px 0 6px; font-size: var(--fs-body); }
+.bulk-groups { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.bulk-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
+.bulk-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.bulk-group-head .check { flex: 1 1 220px; font-weight: 700; }
+.bulk-orders, .bulk-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bulk-orders li { padding: 4px 0 4px 24px; border-top: 1px solid var(--divider); }
+.bulk-list li { font-size: var(--fs-table); }
+.bulk-fields { margin-top: 12px; }
 .cal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .cal-head label { margin: 0; }
 .cal-head input[type='date'] { width: auto; }
@@ -705,6 +717,7 @@ summary { cursor: pointer; }
 tr.row-sel td { background: var(--primary-soft); }
 @media (max-width: 760px) {
   .stats-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-3 { grid-template-columns: 1fr; }
   .cal { gap: 3px; }
   .cal-day { min-height: 54px; padding: 5px; font-size: 12px; }
   .cal-day.sel { padding: 4px; }

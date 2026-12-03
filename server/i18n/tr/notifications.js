@@ -27,6 +27,8 @@ export default {
     reminder: 'Hatırlatma: üretim onayınız bekleniyor',
   },
   types: {
+    // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteriye yalnızca mesaj (tarih / gerekçe yok)
+    ORDER_SHIP_DATE_BULK: { title: 'Toplu yükleme tarihi değişikliği', customer: 'Yükleme gününüz değişti.' },
     PUSH_TEST: { title: 'Deneme bildirimi: TAKİP telefon bildirimleri çalışıyor', customer: 'Deneme bildirimi: TAKİP telefon bildirimleri çalışıyor' },
     LOADING_NOT_LOADED: { title: 'Yüklenmeyen cam: yeniden planlama gerekli' },
     LOADING_REPLANNED: { title: 'Yüklenmeyen cam ileri yüklemeye aktarıldı', customer: 'Yüklenmeyen camınız yeni yükleme gününe aktarıldı' },

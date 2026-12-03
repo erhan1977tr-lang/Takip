@@ -24,6 +24,8 @@ export default {
     contactDepot: 'Depo iletişim',
     contactGkh: 'GKH iletişim',
   },
+  // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteriye yalnızca mesaj + kendi sipariş numaraları (tarih / gerekçe yok)
+  bulkShipDate: { message: 'Yükleme gününüz değişti.' },
   footer: 'Bu e-posta Takip portalı (GKH Trading Invest SRL) tarafından otomatik gönderildi. Bağlantıyı açmak için giriş yapmanız gerekir.',
   // Yöneticinin e-postaları (Yönetici Paneli Paketi 1, karar 218): olayın açıklaması — tutar yazılmaz
   description: 'Açıklama',

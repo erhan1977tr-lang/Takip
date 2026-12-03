@@ -157,6 +157,9 @@ Numbers in tables use `.num` (right-aligned, tabular figures). Codes and file na
   (number read-only, delete disabled); a firm whose orders that day are all guests gets `p.crate-locked` and a disabled
   "+ Sandık ekle".
 - `.tool-bar` (generic) and `.offer-tools` share one style; `.btn-del` is the row-delete button everywhere.
+- Bulk loading-date change (4.6.0): `.bulk-tools` (right of the day title: "Tüm günü taşı", "İşlem geçmişi"), firm-row
+  "Tarih değiştir" in its own `.firm-acts-line[data-acts-line=date]`, `<dialog class="modal modal-wide bulk-modal">` with
+  `.stats.stats-3`, `.bulk-groups > .bulk-group` (`.bulk-group-head` + `.bulk-orders`), `.bulk-list` in the preview and history.
 
 ## Drawing section and viewer (3.31.0)
 
