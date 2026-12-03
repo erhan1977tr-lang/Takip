@@ -186,6 +186,10 @@ export function renderInApp(locale, n) {
     const due = typeof p.due !== 'string' ? '' : p.due ? t('notifications.productionApproval.due', { due: p.due }) : t('notifications.productionApproval.noDue');
     return { title: t(reminder ? 'notifications.productionApproval.reminder' : 'notifications.productionApproval.customer'), body: [order, due].filter(Boolean).join(' · ') };
   }
+  // Toplu yükleme tarihi (4.6.4): müşteriye yalnızca "Yükleme gününüz değişti. Yeni yükleme günü: …" (sipariş / gerekçe yok)
+  if (customer && type === 'ORDER_SHIP_DATE_BULK') {
+    return { title: dmy(p.day) ? t('notify.bulkShipDate.message', { date: dmy(p.day) }) : t('notify.bulkShipDate.messageNoDate'), body: '' };
+  }
   const own = `notifications.types.${type}.${customer ? 'customer' : 'title'}`;
   if (type && has(own)) title = t(own);
   else if (type && has(`notifications.types.${type}.title`)) title = t(`notifications.types.${type}.title`);
@@ -272,9 +276,9 @@ async function fanOut(db, row) {
     ...(payload.approval && typeof payload.approval === 'object'
       ? { approval: 1, ...('due' in payload.approval ? { due: approvalDueText(payload.approval.due) ?? '' } : {}) } : {}),
   };
-  // Toplu tarih değişikliği (karar 344, PR #56 incelemesi): müşteriye yalnızca "Yükleme gününüz değişti." — sipariş numarası,
-  // tarih, bağlantı ya da ek açıklama yok (zil ve telefon bildirimi aynı satırdan)
-  if (row.type === 'ORDER_SHIP_DATE_BULK') return createNotifications(db, { key: `outbox:${row.id}`, type: row.type, users });
+  // Toplu tarih değişikliği (karar 344; 4.6.4 yeni gün yazılır): müşteriye yalnızca "Yükleme gününüz değişti. Yeni yükleme
+  // günü: …" — sipariş numarası, gerekçe, bağlantı ya da ek açıklama yok (zil ve telefon bildirimi aynı satırdan)
+  if (row.type === 'ORDER_SHIP_DATE_BULK') return createNotifications(db, { key: `outbox:${row.id}`, type: row.type, users, params: dmy(payload.newDay) ? { day: String(payload.newDay).slice(0, 10) } : {} });
   return createNotifications(db, {
     key: `outbox:${row.id}`, type: row.type, users, orderId: order.id, orderNo: order.orderNo, firmName: order.customer?.name ?? null,
     params, link: rule.link ? rule.link(order, payload) : orderLink(order),

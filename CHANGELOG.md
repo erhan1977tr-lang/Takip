@@ -9,6 +9,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 - Adres sipariş sayfasındaki teslimat kartında, depo e-postasında ("Adresă livrare"), Comanda Depozit PDF'inde ("ADRESA :") ve depo bağlantısı sayfasında görünür. Telefon ve plaka gibi depoya iletilene kadar değiştirilebilir; kurye kaldırılınca adres silinir.
 - Daha önce adres olmadan açılmış kuryeli siparişler engellenmez (depoya eskisi gibi gider). Yeni sütun `ProfileOrder.courierAddress` (yalnızca ekleyen migration). Diğer akışlar değişmedi.
 
+## 4.6.4 — 03.12.2026 — Toplu tarih: yeni gün bildirimde, misafir yük birlikte taşınır (karar 344)
+- Müşteri bildirimi (e-posta, zil, telefon) artık yeni günü de yazar: "Yükleme gününüz değişti. Yeni yükleme günü: 11.12.2026." / "Data încărcării dumneavoastră a fost modificată. Noua dată de încărcare: 11.12.2026." Sipariş numarası, gerekçe ve bağlantı yine yok.
+- Misafir yük artık toplu taşımayı engellemez: misafir sipariş ile onu taşıyan sandığın siparişleri (sandığında ev sahibinin siparişi yoksa ya da sandık seçilmediyse ev sahibi firmanın o günkü siparişleri) birlikte seçilirse — "Tüm günü taşı" dahil — hepsi yeni güne taşınır; sandık ve misafir bağı yeni günde aynen kalır, sandık bildirimi gönderilmez.
+- Engel yalnızca grup bölündüğünde: yalnızca misafir ya da yalnızca sandık sahibi seçilirse o siparişler taşınmaz ("misafir yük ile sandık sahibi birlikte seçilmedi"). Ev sahibi firma o gün yüklemiyorsa misafir taşınamaz.
+
 ## 4.6.3 — 03.12.2026 — Toplu tarih: inceleme düzeltmeleri (karar 344)
 - Misafir yük / sandık bağı olan sipariş toplu taşımada yönetici için de taşınamaz; panel bağın siparişteki "Özel durum" kutusundan veya yükleme gününden elle kaldırılmasını söyler. Toplu işlem bağı kendiliğinden kaldırmaz ve sandık bildirimi üretmez; bağ kaldırıldıktan sonra yeni önizlemeyle taşınır.
 - Müşteri bildirimi (e-posta ve uygulama içi) yalnızca tek cümle: "Yükleme gününüz değişti." / "Data încărcării dumneavoastră a fost modificată." Sipariş numarası, tarih, gerekçe ve bağlantı yok. Bildirim kapalıysa hiçbir müşteri bildirimi yok (geri almada da).
