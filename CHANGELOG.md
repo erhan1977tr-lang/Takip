@@ -4,6 +4,9 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.6.1 — 03.12.2026 — Toplu tarih paneli telefonda
+- Panelin üç sayı kartı dar ekranda alt alta dizilir (başlıklar kesilmez). Yalnız görünüm.
+
 ## 4.6.0 — 03.12.2026 — Yükleme Takvimi: toplu yükleme tarihi değişikliği (karar 344)
 - Yükleme Takvimi'nde seçili günde üç yeni düğme: "Tüm günü taşı", her firma satırında "Tarih değiştir" ve "İşlem geçmişi". Yalnızca yükleme tarihi yetkisi olan iç ekip (yönetici, yönetici yardımcısı, satış); satış firma adlarını her yerde maskeli görür.
 - Yalnızca yüklenmemiş CAM siparişleri. Profil siparişi ve yüklenmiş sipariş hiçbir listede yer almaz ve doğrudan istekte de reddedilir.
