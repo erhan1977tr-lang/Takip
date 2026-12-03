@@ -792,6 +792,13 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - Geri alma: yalnızca tarih; satış kendi işlemini, `OFFER_SEND` her işlemi; bir kez (`undoOfId` benzersiz + kilit); siparişlerden biri yüklendiyse, tarihi sonradan değiştiyse (son `SHIP_DATE` olayı kayıttaki değilse) ya da kapsam dışıysa hiçbiri (`UNDO_BLOCKED`). 4.6.3: engeller yalnızca işlemin kendi siparişleri (ve onları etkileyen sandık bağları) için değerlendirilir; aynı gündeki ilgisiz engelli sipariş geri almayı durdurmaz. Geri alma işlemi geri alınmaz.
 - `LoadingDateBatch` güncellenemez / silinemez (tetikleyici). En çok 150 sipariş / işlem. `set_ship_date` değişmedi. Test: `test/bulk-ship-date.test.js`, `test/db/bulk-ship-date.test.js`.
 
+## 345. Profil siparişi: kurye ile gönderimde zorunlu kurye teslim adresi (03.12.2026, 4.7.0)
+Ürün sahibi (03.12.2026): "Kurye ile gönderim" seçildiğinde müşteri kurye adres detaylarını mutlaka girsin; sayfanın altındaki ek bilgi alanına değil, teslim bilgileri kartına. Basit bir ek; önizleme onaylandı.
+- Alan: `ProfileOrder.courierAddress` (metin, boş olabilir). Kural `cleanCourierAddress` (`server/profile/rules.js`): satırlar korunur, fazla boşluk atılır, 5–500 karakter; geçersizse `BAD_COURIER_ADDRESS`.
+- Zorunluluk girişte: `createProfileOrder` (doğrudan sipariş) ve `pickupInput` (teklif onayı, `update_pickup`) kurye seçiliyse adres ister; kurye kaldırılınca (`courier = false`) adres silinir; formda kutu yoksa değişmez. Bileşen `components/CourierPlateField.tsx` kutu işaretliyken zorunlu `courierAddress` alanını gösterir.
+- `missingPickup` bilerek DEĞİŞMEDİ: adressiz eski kuryeli siparişler depoya iletilmeye devam eder (geçmiş siparişleri bekletmemek için).
+- Görünür olduğu yerler: sipariş sayfası teslimat kartı, depo e-postası ("Adresă livrare"), Comanda Depozit PDF ("ADRESA :", en fazla 3 satır), depo bağlantısı sayfası. Teslim onayı e-postası değişmedi.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

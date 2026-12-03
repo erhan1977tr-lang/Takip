@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.7.0 — 03.12.2026 — Profil siparişi: kurye ile gönderimde zorunlu kurye teslim adresi (karar 345)
+- "Kurye ile gönderim" işaretlenince aynı kartta, kutunun hemen altında zorunlu "Kurye teslim adresi" alanı açılır (RO: "Adresa de livrare prin curier"): yeni sipariş formu (fiyat listeli), teklif onayı ve "Bilgileri değiştir". Adres boşsa sipariş / kayıt yapılmaz; sunucu da denetler (5–500 karakter).
+- Adres sipariş sayfasındaki teslimat kartında, depo e-postasında ("Adresă livrare"), Comanda Depozit PDF'inde ("ADRESA :") ve depo bağlantısı sayfasında görünür. Telefon ve plaka gibi depoya iletilene kadar değiştirilebilir; kurye kaldırılınca adres silinir.
+- Daha önce adres olmadan açılmış kuryeli siparişler engellenmez (depoya eskisi gibi gider). Yeni sütun `ProfileOrder.courierAddress` (yalnızca ekleyen migration). Diğer akışlar değişmedi.
+
 ## 4.6.3 — 03.12.2026 — Toplu tarih: inceleme düzeltmeleri (karar 344)
 - Misafir yük / sandık bağı olan sipariş toplu taşımada yönetici için de taşınamaz; panel bağın siparişteki "Özel durum" kutusundan veya yükleme gününden elle kaldırılmasını söyler. Toplu işlem bağı kendiliğinden kaldırmaz ve sandık bildirimi üretmez; bağ kaldırıldıktan sonra yeni önizlemeyle taşınır.
 - Müşteri bildirimi (e-posta ve uygulama içi) yalnızca tek cümle: "Yükleme gününüz değişti." / "Data încărcării dumneavoastră a fost modificată." Sipariş numarası, tarih, gerekçe ve bağlantı yok. Bildirim kapalıysa hiçbir müşteri bildirimi yok (geri almada da).
