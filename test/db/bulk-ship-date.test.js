@@ -374,3 +374,36 @@ dbTest('işlem kaydı veritabanında değiştirilemez ve silinemez', offline(asy
   await assert.rejects(db.loadingDateBatch.update({ where: { id: r.batchId }, data: { reason: 'x' } }));
   await assert.rejects(db.loadingDateBatch.delete({ where: { id: r.batchId } }));
 }));
+
+dbTest('aynı sipariş 18 → 22 → 18 → 22 Aralık: ilk işlem geri alınamaz, son işlem geri alınır', offline(async () => {
+  const D18 = '2027-12-18';
+  const D22 = '2027-12-22';
+  await db.order.update({ where: { id: o.a1.id }, data: { estimatedShipDate: at(D18) } });
+  const move = async (from, to) => {
+    const p = await previewBulkMove(db, { actor: actor(admin), day: from, toDay: to, orderIds: [o.a1.id], reason: null });
+    assert.equal(p.ok, true, JSON.stringify(p));
+    const r = await commitBulkMove(db, { actor: actor(admin), day: from, toDay: to, orderIds: [o.a1.id], fingerprint: p.plan.fingerprint, reason: null, notify: false, formKey: key() });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(await dayOf(o.a1.id), to);
+    return r;
+  };
+  const b1 = await move(D18, D22);
+  await move(D22, D18);
+  const b3 = await move(D18, D22);
+  assert.equal(await db.orderEvent.count({ where: { event: 'SHIP_DATE', orderId: o.a1.id } }), 3);
+
+  // İlk işlem: sipariş sonradan yeniden taşındı → reddedilir, hiçbir şey değişmez
+  const first = await undoBulkMove(db, { actor: actor(admin), batchId: b1.batchId, formKey: key(), notify: false });
+  assert.equal(first.ok, false);
+  assert.equal(first.code, 'UNDO_BLOCKED');
+  assert.equal(await dayOf(o.a1.id), D22);
+  assert.equal(await db.orderEvent.count({ where: { event: 'SHIP_DATE', orderId: o.a1.id } }), 3);
+  assert.equal(await db.loadingDateBatch.count({ where: { undoOfId: b1.batchId } }), 0);
+
+  // Son işlem: siparişin son tarih değişikliği bu işlem → geri alınır (22 → 18)
+  const last = await undoBulkMove(db, { actor: actor(admin), batchId: b3.batchId, formKey: key(), notify: false });
+  assert.equal(last.ok, true, JSON.stringify(last));
+  assert.equal(await dayOf(o.a1.id), D18);
+  assert.equal(await db.orderEvent.count({ where: { event: 'SHIP_DATE', orderId: o.a1.id } }), 4);
+  assert.equal(await db.loadingDateBatch.count({ where: { undoOfId: b3.batchId } }), 1);
+}));
