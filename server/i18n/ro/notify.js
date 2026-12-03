@@ -25,7 +25,7 @@ export default {
     contactGkh: 'Contact GKH',
   },
   // Toplu yükleme tarihi değişikliği (4.6.0, karar 344): müşteriye yalnızca mesaj + kendi sipariş numaraları (tarih / gerekçe yok)
-  bulkShipDate: { message: 'Data încărcării dumneavoastră a fost modificată.', orders: 'Comenzi', open: 'Deschide comenzile mele' },
+  bulkShipDate: { message: 'Data încărcării dumneavoastră a fost modificată.' },
   footer: 'Acest e-mail a fost trimis automat de portalul Takip (GKH Trading Invest SRL). Pentru a deschide linkul trebuie să vă autentificați.',
   // E-mailurile administratorului (Pachetul 1 al panoului de administrare, decizia 218): descrierea evenimentului — fără sume
   description: 'Descriere',

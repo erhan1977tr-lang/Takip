@@ -267,7 +267,7 @@ const fmtTime = (d, timeZone) => new Intl.DateTimeFormat('ro-RO', { timeZone, da
  */
 export function renderNotification({ type, order, createdAt, recipient, appUrl, timeZone, revision = null, payload = null, change = null }) {
   const t = (k, params) => translate(recipient.locale, k, params);
-  if (type === 'ORDER_SHIP_DATE_BULK') return renderBulkShipDate({ order, recipient, appUrl, payload, t });
+  if (type === 'ORDER_SHIP_DATE_BULK') return renderBulkShipDate({ recipient, t });
   // Müşteri üretim onayı (4.2.1): yalnızca müşteriye giden "teklif gönderildi / güncellendi" e-postasında, olay onay
   // bekleyen bir sürümü taşıyorsa (kuyruk verisi payload.approval — gönderim anında yazılır)
   const approval = !recipient.role && (type === 'ORDER_OFFER_SENT' || type === 'ORDER_OFFER_UPDATED' || type === 'ORDER_PRODUCTION_APPROVAL_REQUESTED' || type === 'ORDER_PRODUCTION_APPROVAL_REMINDER')
@@ -319,25 +319,14 @@ ${extra ? `<p style="color:#6b7280;margin:12px 0 0">${esc(extra)}</p>` : ''}${de
   return { subject, text, html };
 }
 
-/** Sipariş numarası biçimi (kuyruk verisinden gelen değer yalnızca bu biçimdeyse yazılır) */
-const ORDER_NO = /^[A-Za-z0-9-]{2,40}$/;
 
 /**
- * Toplu yükleme tarihi değişikliğinin müşteri e-postası (4.6.0, karar 344): yalnızca "Yükleme gününüz değişti." ve
- * müşterinin kendi sipariş numaraları (olayın kuyruk verisi — aynı firmanın siparişleri). Tarih, gerekçe, tutar yazılmaz.
+ * Toplu yükleme tarihi değişikliğinin müşteri e-postası (4.6.0, karar 344; PR #56 incelemesi): müşteriye gösterilen tek metin
+ * "Yükleme gününüz değişti." — sipariş numarası, tarih, gerekçe, bağlantı ya da ek açıklama yazılmaz.
  */
-function renderBulkShipDate({ order, recipient, appUrl, payload, t }) {
-  const nos = (Array.isArray(payload?.orderNos) ? payload.orderNos : [order.orderNo]).map(String).filter((n) => ORDER_NO.test(n)).slice(0, 60);
+function renderBulkShipDate({ recipient, t }) {
   const what = t('notify.bulkShipDate.message');
-  const link = `${appUrl}/siparisler`;
-  const rows = [[t('notify.bulkShipDate.orders'), nos.join(', ')]];
-  const subject = what;
-  const text = [what, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', `${t('notify.bulkShipDate.open')}: ${link}`, '', t('notify.footer')].join('\n');
-  const html = brandedHtml({ lang: recipient.locale, title: subject, body: `<p style="margin:0 0 12px"><b>${esc(what)}</b></p>
-<table cellpadding="4" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#6b7280;vertical-align:top">${esc(k)}</td><td style="white-space:pre-wrap"><b>${esc(v)}</b></td></tr>`).join('')}</table>
-<p style="margin-top:16px"><a href="${esc(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">${esc(t('notify.bulkShipDate.open'))}</a></p>
-<p style="color:#6b7280;font-size:12px;margin-bottom:0">${esc(t('notify.footer'))}</p>` });
-  return { subject, text, html };
+  return { subject: what, text: what, html: brandedHtml({ lang: recipient.locale, title: what, body: `<p style="margin:0">${esc(what)}</p>` }) };
 }
 
 /** Not metni (en çok 2000 karakter): firma adı maskeli role e-posta adresleri de maskeli (server/orders/order-view.js ile aynı) */

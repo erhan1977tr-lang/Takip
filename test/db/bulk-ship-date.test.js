@@ -8,6 +8,7 @@ import { BULK_EVENT, commitBulkMove, listBulkBatches, planBulkMove, previewBulkM
 import { runOrderAction } from '../../server/orders/transitions.js';
 import { dispatchInAppFor, renderInApp } from '../../server/notifications/inapp.js';
 import { renderNotification } from '../../server/notifications/email.js';
+import { removeGuestCrate } from '../../server/loading/crates.js';
 
 let db;
 let firmA;
@@ -93,17 +94,23 @@ dbTest('gün: yalnızca yüklenmemiş cam siparişleri listelenir ve tek işlemd
   await dispatchInAppFor(db, bulk.map((x) => x.id));
   const notes = await db.notification.findMany({ where: { type: BULK_EVENT } });
   assert.deepEqual(notes.map((n) => n.userId).sort(), [custA.id, custB.id].sort());
+  // Uygulama içi: metin yalnızca cümle; sipariş no, bağlantı, sipariş kimliği yok
+  for (const n of notes) assert.deepEqual([n.orderId, n.link ?? null], [null, null], JSON.stringify(n));
   const rendered = renderInApp('tr', notes.find((n) => n.userId === custA.id));
-  assert.ok(JSON.stringify(rendered).includes('Yükleme gününüz değişti.'));
-  assert.ok(!JSON.stringify(rendered).includes('Fabrika gecikmesi'));
+  assert.equal(rendered.title, 'Yükleme gününüz değişti.');
+  assert.ok(!rendered.body, JSON.stringify(rendered));
   const ro = renderInApp('ro', notes.find((n) => n.userId === custB.id));
-  assert.ok(JSON.stringify(ro).includes('Data încărcării dumneavoastră a fost modificată.'));
-  // E-posta: aynı metin, gerekçe / tarih yok
+  assert.equal(ro.title, 'Data încărcării dumneavoastră a fost modificată.');
+  assert.ok(!ro.body, JSON.stringify(ro));
+  for (const r of [rendered, ro]) assert.ok(!/ALF|BET|Fabrika|2027|siparisler/.test(JSON.stringify(r)), JSON.stringify(r));
+  // E-posta: konu ve metin yalnızca cümle — sipariş no, tarih, gerekçe, bağlantı yok
   const mailA = bulk.find((b) => b.payload.orderNos.includes('ALF1'));
   const mail = renderNotification({ type: BULK_EVENT, order: { orderNo: 'ALF1', customer: { name: 'Alfa' } }, createdAt: new Date(), recipient: { email: 'a@bulk.test', locale: 'tr', role: 'MUSTERI' }, appUrl: 'https://takip.invalid', timeZone: 'Europe/Bucharest', payload: mailA.payload });
   assert.equal(mail.subject, 'Yükleme gününüz değişti.');
-  assert.ok(mail.text.includes('ALF1, ALF2, ALF3') && !mail.text.includes('BET1'));
-  assert.ok(!mail.text.includes('Fabrika') && !mail.text.includes('09.08.2027') && !mail.text.includes(TO));
+  assert.equal(mail.text, 'Yükleme gününüz değişti.');
+  assert.ok(!/ALF|BET|Fabrika|2027|takip\.invalid|href/.test(mail.html.replace(/<img[^>]*>/g, '')), mail.html);
+  const mailRo = renderNotification({ type: BULK_EVENT, order: { orderNo: 'BET1', customer: { name: 'Beta' } }, createdAt: new Date(), recipient: { email: 'b@bulk.test', locale: 'ro', role: 'MUSTERI' }, appUrl: 'https://takip.invalid', timeZone: 'Europe/Bucharest', payload: bulk.find((b) => b.payload.orderNos.includes('BET1')).payload });
+  assert.deepEqual([mailRo.subject, mailRo.text], ['Data încărcării dumneavoastră a fost modificată.', 'Data încărcării dumneavoastră a fost modificată.']);
 }));
 
 dbTest('müşteri ve tek sipariş kapsamı; bildirim kapalıysa toplu olay yazılmaz', offline(async () => {
@@ -113,6 +120,20 @@ dbTest('müşteri ve tek sipariş kapsamı; bildirim kapalıysa toplu olay yazı
   const r = await commit(admin, [o.a1.id, o.a2.id, o.a3.id], { notify: false });
   assert.equal(r.ok, true);
   assert.equal(await db.notificationOutbox.count({ where: { type: BULK_EVENT } }), 0);
+  // Bildirim kapalı: hiçbir kanalda müşteri bildirimi yok (tek tek olaylar da gönderilmez), geri almada da
+  assert.deepEqual(r.outboxIds ?? [], []);
+  const singles = await db.notificationOutbox.findMany({ where: { orderId: { in: [o.a1.id, o.a2.id, o.a3.id] } } });
+  assert.ok(singles.every((x) => x.status === 'SKIPPED' && x.inAppAt), JSON.stringify(singles));
+  await dispatchInAppFor(db, singles.map((x) => x.id));
+  assert.equal(await db.notification.count(), 0);
+  const undone = await undoBulkMove(db, { actor: actor(admin), batchId: r.batchId, formKey: key(), notify: false });
+  assert.equal(undone.ok, true);
+  assert.deepEqual(undone.outboxIds ?? [], []);
+  assert.equal(await db.notificationOutbox.count({ where: { type: BULK_EVENT } }), 0);
+  assert.ok((await db.notificationOutbox.findMany({ where: { orderId: { in: [o.a1.id, o.a2.id, o.a3.id] } } })).every((x) => x.status === 'SKIPPED'));
+  assert.equal(await db.notification.count(), 0);
+  const back = await commit(admin, [o.a1.id, o.a2.id, o.a3.id], { notify: false });
+  assert.equal(back.ok, true);
   assert.equal(await dayOf(o.b1.id), FROM);
   const one = await commit(admin, [o.b1.id]);
   assert.equal(one.ok, true);
@@ -182,18 +203,76 @@ dbTest('ortak sandık: kısmi seçim taşınmaz (uyarı), tam seçimde sandık b
   assert.equal(await db.crate.count(), 3, 'sandık silinmez');
 }));
 
-dbTest('misafir: satış taşıyamaz, yönetici taşır; misafir taşıyan sandığın siparişi taşınmaz', offline(async () => {
+dbTest('misafir: yönetici de satış da toplu taşıyamaz; bağ kendiliğinden kalkmaz, elle kaldırılınca yeni önizlemeyle taşınır', offline(async () => {
   const host = await db.crate.create({ data: { shipDay: new Date(`${FROM}T00:00:00Z`), customerId: firmB.id, crateNo: 3, orders: { create: [{ orderId: o.b1.id }, { orderId: o.a1.id }] } } });
-  const ps = await planBulkMove(db, { actor: actor(sales), day: FROM });
-  assert.deepEqual(ps.blocked.map((x) => [x.orderNo, x.reason]).sort(), [['ALF1', 'GUEST'], ['BET1', 'HOSTS_GUEST']]);
-  const pa = await planBulkMove(db, { actor: actor(admin), day: FROM });
-  assert.ok(pa.move.some((x) => x.orderNo === 'ALF1'));
-  assert.deepEqual(pa.guests, ['ALF1']);
-  const r = await commit(admin, pa.move.map((x) => x.id));
+  for (const u of [sales, admin]) {
+    const p = await planBulkMove(db, { actor: actor(u), day: FROM });
+    assert.deepEqual(p.blocked.map((x) => [x.orderNo, x.reason]).sort(), [['ALF1', 'GUEST'], ['BET1', 'HOSTS_GUEST']], u.appRole);
+    assert.ok(!p.move.some((x) => ['ALF1', 'BET1'].includes(x.orderNo)), u.appRole);
+  }
+  // Doğrudan istekle yönetici: engelli sipariş taşınmaz, bağ ve sandık kaldırma bildirimi yok
+  const a = actor(admin);
+  const direct = await previewBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id, o.a2.id] });
+  assert.deepEqual(direct.plan.blocked.map((x) => [x.orderNo, x.reason]), [['ALF1', 'GUEST'], ['BET1', 'HOSTS_GUEST']]);
+  assert.deepEqual(direct.plan.move.map((x) => x.orderNo), ['ALF2']);
+  const r = await commitBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id, o.a2.id], fingerprint: direct.plan.fingerprint, formKey: key() });
   assert.equal(r.ok, true);
+  assert.equal(await dayOf(o.a1.id), FROM);
+  assert.equal(await dayOf(o.a2.id), TO);
+  assert.equal(await db.crateOrder.count({ where: { crateId: host.id, orderId: o.a1.id } }), 1, 'bağ yerinde');
+  assert.equal(await db.notificationOutbox.count({ where: { type: { in: ['GUEST_CRATE_REMOVED', 'GUEST_CRATE_ASSIGNED'] } } }), 0);
+  assert.equal(await db.orderEvent.count({ where: { event: 'GUEST_CRATE_REMOVED' } }), 0);
+  const only = await previewBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id] });
+  assert.equal((await commitBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id], fingerprint: only.plan.fingerprint, formKey: key() })).code, 'NOTHING_TO_MOVE');
+  // Yönetici bağı mevcut işlevle elle kaldırır → yeni önizleme → taşınır
+  assert.equal((await removeGuestCrate(db, { orderId: o.a1.id, crateId: host.id, actor: a })).ok, true);
+  assert.equal(await db.notificationOutbox.count({ where: { type: 'GUEST_CRATE_REMOVED' } }), 1, 'yalnız elle kaldırmanın kendi bildirimi');
+  const stale = await commitBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id], fingerprint: only.plan.fingerprint, formKey: key() });
+  assert.equal(stale.code, 'STALE', 'eski önizleme geçmez');
+  const fresh = await previewBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id, o.b1.id] });
+  assert.deepEqual(fresh.plan.move.map((x) => x.orderNo), ['ALF1', 'BET1']);
+  const moved = await commitBulkMove(db, { actor: a, day: FROM, toDay: TO, orderIds: [o.a1.id, o.b1.id], fingerprint: fresh.plan.fingerprint, formKey: key() });
+  assert.equal(moved.ok, true);
   assert.equal(await dayOf(o.a1.id), TO);
-  assert.equal(await db.crateOrder.count({ where: { crateId: host.id, orderId: o.a1.id } }), 0, 'misafir bağı mevcut işlevle kalktı');
-  assert.equal(await dayOf(o.b1.id), FROM);
+  assert.equal(await db.notificationOutbox.count({ where: { type: 'GUEST_CRATE_REMOVED' } }), 1, 'toplu işlem sandık bildirimi üretmez');
+}));
+
+dbTest('misafir ev sahibi seçili (guestHostId) sipariş de yönetici için engelli; tekil tarih değişikliği değişmedi', offline(async () => {
+  await db.order.update({ where: { id: o.a1.id }, data: { guestHostId: firmB.id } });
+  const p = await planBulkMove(db, { actor: actor(admin), day: FROM });
+  assert.deepEqual(p.blocked.map((x) => [x.orderNo, x.reason]), [['ALF1', 'GUEST']]);
+  const cur = await db.order.findUniqueOrThrow({ where: { id: o.a1.id } });
+  await runOrderAction(db, { orderId: o.a1.id, action: 'set_ship_date', actor: actor(admin), payload: { date: new Date(`${TO}T12:00:00Z`), expectedVersion: cur.version } });
+  assert.equal(await dayOf(o.a1.id), TO, 'tekil değişiklik eskisi gibi çalışır');
+}));
+
+dbTest('geri alma: aynı gündeki ilgisiz engelli sipariş geri almayı durdurmaz; işlemin kendi siparişi engelliyse durur', offline(async () => {
+  const r = await commit(admin, [o.a1.id, o.a2.id]);
+  // Hedef günde (geri almanın kaynağı) ilgisiz, engelli siparişler: gerçek yükleme tarihli ve misafir
+  await db.order.create({ data: { orderNo: 'ALF7', customerOrderNo: '7', customerId: firmA.id, createdById: custA.id, status: 'URETIMDE', estimatedShipDate: at(TO), actualShipDate: at(TO) } });
+  const guest = await db.order.create({ data: { orderNo: 'ALF8', customerOrderNo: '8', customerId: firmA.id, createdById: custA.id, status: 'URETIMDE', estimatedShipDate: at(TO), guestHostId: firmB.id } });
+  const plan = await planBulkMove(db, { actor: actor(admin), day: TO });
+  assert.ok(plan.blocked.some((x) => x.orderNo === 'ALF8'));
+  const u = await undoBulkMove(db, { actor: actor(admin), batchId: r.batchId, formKey: key(), notify: false });
+  assert.equal(u.ok, true, JSON.stringify(u));
+  assert.equal(await dayOf(o.a1.id), FROM);
+  assert.equal(await dayOf(o.a2.id), FROM);
+  assert.equal(await dayOf(guest.id), TO, 'ilgisiz sipariş yerinde');
+  // İşlemin kendi siparişi engelli (misafir bağı sonradan kuruldu) → bütün geri alma durur
+  const r2 = await commit(admin, [o.a1.id, o.a2.id]);
+  await db.order.update({ where: { id: o.a2.id }, data: { guestHostId: firmB.id } });
+  const b = await undoBulkMove(db, { actor: actor(admin), batchId: r2.batchId, formKey: key() });
+  assert.equal(b.code, 'UNDO_BLOCKED');
+  assert.deepEqual(b.orders, ['ALF2']);
+  assert.equal(await dayOf(o.a1.id), TO, 'hiçbiri geri alınmadı');
+}));
+
+dbTest('geri alma: işlemin siparişi yetki dışına çıkarsa (iptal / kaldırılmış) bütün geri alma durur', offline(async () => {
+  const r = await commit(sales, [o.a1.id, o.a2.id]);
+  await db.order.update({ where: { id: o.a2.id }, data: { status: 'IPTAL' } });
+  const b = await undoBulkMove(db, { actor: actor(sales), batchId: r.batchId, formKey: key() });
+  assert.equal(b.ok, false);
+  assert.equal(await dayOf(o.a1.id), TO);
 }));
 
 dbTest('onaylar, durum ve teklif değişmez', offline(async () => {

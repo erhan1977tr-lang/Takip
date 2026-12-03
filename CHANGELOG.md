@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.6.3 — 03.12.2026 — Toplu tarih: inceleme düzeltmeleri (karar 344)
+- Misafir yük / sandık bağı olan sipariş toplu taşımada yönetici için de taşınamaz; panel bağın siparişteki "Özel durum" kutusundan veya yükleme gününden elle kaldırılmasını söyler. Toplu işlem bağı kendiliğinden kaldırmaz ve sandık bildirimi üretmez; bağ kaldırıldıktan sonra yeni önizlemeyle taşınır.
+- Müşteri bildirimi (e-posta ve uygulama içi) yalnızca tek cümle: "Yükleme gününüz değişti." / "Data încărcării dumneavoastră a fost modificată." Sipariş numarası, tarih, gerekçe ve bağlantı yok. Bildirim kapalıysa hiçbir müşteri bildirimi yok (geri almada da).
+- Geri alma yalnızca işlemdeki siparişlere bakar: aynı gündeki ilgisiz engelli bir sipariş geri almayı durdurmaz. İşlemin kendi siparişi yüklendiyse, tarihi yeniden değiştiyse ya da yetki dışına çıktıysa geri alma tamamen yapılmaz.
+
 ## 4.6.2 — 03.12.2026 — Firma satırı düğmesi
 - "Tarih değiştir" düğmesi firma satırının belge / sandık işlemlerinden ayrı tutulur (mevcut işlem listesi ve satışın göremediği belge düğmeleri değişmez). Yalnız görünüm.
 

@@ -36,7 +36,7 @@ const dash = (n: number) => (n ? String(n) : '–');
 /** Toplu tarih değişikliği panelinin ilk verisi: günün yüklenmemiş cam siparişleri (adlar role göre maskeli — sunucuda) */
 async function bulkData(user: CurrentUser, day: string): Promise<{ rows: BulkRow[]; totals: { inScope: number; movable: number; blocked: number } }> {
   const plan = await planBulkMove(db, { actor: await actorOf(user), day });
-  const pick = (o: BulkRow): BulkRow => ({ id: o.id, orderNo: o.orderNo, title: o.title, customerId: o.customerId, customerName: o.customerName, m2: o.m2, guest: o.guest, group: o.group, fixed: o.fixed });
+  const pick = (o: BulkRow): BulkRow => ({ id: o.id, orderNo: o.orderNo, title: o.title, customerId: o.customerId, customerName: o.customerName, m2: o.m2, group: o.group, fixed: o.fixed });
   const rows = [...plan.move, ...plan.blocked, ...plan.notSelected].map(pick).sort((a, b) => a.customerName.localeCompare(b.customerName) || a.orderNo.localeCompare(b.orderNo, undefined, { numeric: true }));
   return { rows, totals: plan.totals };
 }

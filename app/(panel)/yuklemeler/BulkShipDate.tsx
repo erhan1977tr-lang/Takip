@@ -11,12 +11,12 @@ import { commitBulkShipDateAction, previewBulkShipDateAction } from './bulk-acti
  * Engelli (seçilemeyen) siparişlerin nedeni sunucudan gelir; ortak sandığın eksik seçimi uyarılır, kalanlar kendiliğinden
  * seçilmez. Firma satırındaki "Tarih değiştir" düğmesi paneli o firmanın siparişleriyle açar (BulkOpenButton).
  */
-export type BulkRow = { id: string; orderNo: string; title: string | null; customerId: string; customerName: string; m2: number; guest: boolean; group: string | null; fixed: string | null };
+export type BulkRow = { id: string; orderNo: string; title: string | null; customerId: string; customerName: string; m2: number; group: string | null; fixed: string | null };
 type Plan = {
   day: string; toDay: string; fingerprint: string;
   move: BulkRow[]; blocked: (BulkRow & { reason: string })[]; notSelected: BulkRow[];
   crates: { id: string; customerName: string; from: number; to: number; orderNos: string[] }[];
-  guests: string[]; summary: { orders: number; m2: number; customers: number };
+  summary: { orders: number; m2: number; customers: number };
 };
 type Density = { from: { before: D; after: D }; to: { before: D; after: D } };
 type D = { orders: number; m2: number };
@@ -113,7 +113,6 @@ export function BulkShipDate({ day, rows, totals, m, historyHref }: {
     for (const r of movable) if (r.group) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
     return [...groups.values()].filter((g) => g.some((r) => selected.has(r.id)) && g.some((r) => !selected.has(r.id)));
   }, [movable, selected]);
-  const guests = chosen.filter((r) => r.guest).map((r) => r.orderNo);
 
   const doPreview = () => {
     setError(null);
@@ -189,7 +188,6 @@ export function BulkShipDate({ day, rows, totals, m, historyHref }: {
               })}
             </div>
             {partial.map((g) => <div key={g[0].group} className="alert alert-warn" data-bulk-partial>{t('partialWarn', { orders: g.map((r) => r.orderNo).join(', ') })}</div>)}
-            {guests.length > 0 && <div className="alert alert-info" data-bulk-guest>{t('guestInfo', { orders: guests.join(', ') })}</div>}
             <div className="grid grid-3 bulk-fields">
               <div className="field"><label>{t('currentDate')}</label><div><b>{dmy(day)}</b></div></div>
               <div className="field"><label htmlFor="bulk-to">{t('newDate')}</label><input id="bulk-to" type="date" value={toDay} onChange={(e) => setToDay(e.target.value)} data-bulk-to /></div>
@@ -224,7 +222,6 @@ export function BulkShipDate({ day, rows, totals, m, historyHref }: {
               <h3>{t('pv.crates')}</h3>
               <ul className="bulk-list" data-bulk-crates>{preview.plan.crates.map((c) => <li key={c.id}>{t('pv.crateLine', { from: c.from, to: c.to })} · {c.customerName} · {c.orderNos.length ? c.orderNos.join(', ') : t('pv.crateEmpty')}</li>)}</ul>
             </>)}
-            {preview.plan.guests.length > 0 && <div className="alert alert-info">{t('guestInfo', { orders: preview.plan.guests.join(', ') })}</div>}
             <p data-bulk-pv-notify>{notify ? t('pv.notifyOn', { n: preview.plan.summary.customers }) : t('pv.notifyOff')}</p>
             <p className="muted">{reason.trim() ? t('pv.reason', { reason: reason.trim() }) : t('pv.noReason')}</p>
             <h3>{t('pv.density')}</h3>

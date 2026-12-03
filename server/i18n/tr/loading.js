@@ -506,7 +506,6 @@ export default {
     working: 'İşleniyor…',
     close: 'Kapat',
     partialWarn: '{orders}: aynı sandıkta başka siparişlerle birlikte. Sandığın bütün siparişleri seçilmezse taşınmaz.',
-    guestInfo: 'Başka firmanın sandığıyla giden siparişler taşınırsa o sandık bağı kaldırılır: {orders}',
     pv: {
       title: 'Önizleme',
       dates: '{from} → {to}',
@@ -529,8 +528,8 @@ export default {
     },
     reasons: {
       ACTUAL_DATE: 'gerçek yükleme tarihi girilmiş',
-      GUEST: 'başka firmanın sandığıyla gidiyor (yalnızca yönetici taşır)',
-      HOSTS_GUEST: 'sandığında başka firmanın siparişi var',
+      GUEST: 'misafir sandık bağı var: önce siparişteki “Özel durum” kutusundan veya yükleme gününden bağı kaldırın',
+      HOSTS_GUEST: 'sandığında misafir yük var: önce yükleme gününde misafir yükün sandık bağını kaldırın',
       SHARED_CRATE_PARTIAL: 'aynı sandıktaki siparişlerin hepsi seçilmedi',
       SHARED_CRATE_LOCKED: 'aynı sandıktaki bir sipariş taşınamıyor',
     },

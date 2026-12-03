@@ -504,7 +504,6 @@ export default {
     working: 'Se procesează…',
     close: 'Închide',
     partialWarn: '{orders}: în aceeași ladă cu alte comenzi. Dacă nu sunt selectate toate comenzile lăzii, nu se mută.',
-    guestInfo: 'Dacă se mută comenzile care pleacă în lada altei firme, legătura cu acea ladă se elimină: {orders}',
     pv: {
       title: 'Previzualizare',
       dates: '{from} → {to}',
@@ -527,8 +526,8 @@ export default {
     },
     reasons: {
       ACTUAL_DATE: 'are dată reală de încărcare',
-      GUEST: 'pleacă în lada altei firme (doar administratorul o mută)',
-      HOSTS_GUEST: 'lada sa conține comanda altei firme',
+      GUEST: 'are legătură cu o ladă străină: eliminați întâi legătura din caseta „Situație specială” a comenzii sau din ziua de încărcare',
+      HOSTS_GUEST: 'lada sa are încărcătură suplimentară: eliminați întâi legătura lăzii din ziua de încărcare',
       SHARED_CRATE_PARTIAL: 'nu sunt selectate toate comenzile din aceeași ladă',
       SHARED_CRATE_LOCKED: 'o comandă din aceeași ladă nu poate fi mutată',
     },

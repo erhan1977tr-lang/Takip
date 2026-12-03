@@ -90,7 +90,6 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   const all = await dayOrders(db, actor, day);
   const visible = all.filter((o) => !hidden(o));
   const byId = new Map(visible.map((o) => [o.id, o]));
-  const admin = can(actor.role, 'LOADING_CONFIRM');
   const customerIds = [...new Set(visible.map((o) => o.customerId))];
   const crates = customerIds.length ? await db.crate.findMany({
     where: { shipDay: dayDate(day), customerId: { in: customerIds } },
@@ -114,7 +113,8 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   const staticBlock = (o) => {
     if (o.actualShipDate) return 'ACTUAL_DATE';
     if (hostsGuest.has(o.id)) return 'HOSTS_GUEST';
-    if (guestIds.has(o.id) && !admin) return 'GUEST';
+    // Misafir yük / sandık bağı olan sipariş herkes için (yönetici dahil) engelli: bağ elle kaldırılır, toplu işlem kaldırmaz
+    if (guestIds.has(o.id)) return 'GUEST';
     return null;
   };
   // Ortak sandık grupları (aynı firmanın en az iki siparişi aynı sandıkta): birleşim-bulma
@@ -157,7 +157,7 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   }
   const row = (o) => ({
     id: o.id, orderNo: o.orderNo, title: o.title ?? null, customerId: o.customerId, customerName: nameFor(actor, o.customer?.name),
-    version: o.version, m2: m2Of(o), guest: guestIds.has(o.id), group: parent.has(o.id) ? find(o.id) : null, fixed: fixedBlock(o),
+    version: o.version, m2: m2Of(o), group: parent.has(o.id) ? find(o.id) : null, fixed: fixedBlock(o),
   });
   const move = [], blocked = [], notSelected = [];
   for (const o of visible) {
@@ -206,7 +206,6 @@ export async function planBulkMove(db, { actor, day, toDay = null, orderIds = nu
   const sum = (list) => ({ orders: list.length, m2: round3(list.reduce((s, o) => s + o.m2, 0)), customers: new Set(list.map((o) => o.customerId)).size });
   return {
     day, toDay, fingerprint, move, blocked, notSelected, crates: crateMoves,
-    guests: move.filter((o) => o.guest).map((o) => o.orderNo),
     totals: { inScope: visible.length, movable: visible.filter((o) => !fixedBlock(o)).length, blocked: visible.filter((o) => fixedBlock(o)).length },
     summary: sum(move),
     scope: scopeOf(move, visible, fixedBlock),
@@ -298,7 +297,13 @@ async function moveInTx(tx, { actor, day, toDay, orderIds, fingerprint, reason, 
   const unk = await unknownCode(tx, plan.unknown);
   if (unk) throw new WorkflowError(unk);
   if (fingerprint != null && plan.fingerprint !== fingerprint) throw new WorkflowError('STALE');
-  if (undoOf && (plan.blocked.length || plan.move.length !== orderIds.length)) throw new WorkflowError('UNDO_BLOCKED', { orders: plan.blocked.map((o) => o.orderNo) });
+  if (undoOf) {
+    // Geri alma: yalnız işlemdeki siparişler (ve onları etkileyen sandık bağları — ortak sandık engeli o siparişin
+    // kendi engelidir) değerlendirilir; aynı gündeki ilgisiz engelli sipariş geri almayı durdurmaz.
+    const own = new Set(orderIds);
+    const stuck = plan.blocked.filter((o) => own.has(o.id));
+    if (stuck.length || plan.move.length !== orderIds.length) throw new WorkflowError('UNDO_BLOCKED', { orders: stuck.map((o) => o.orderNo) });
+  }
   if (plan.move.length === 0) throw new WorkflowError('NOTHING_TO_MOVE');
   if (eventIds) {
     // Geri alma: siparişin son tarih değişikliği bu işlemin yazdığı olay olmalı (sonradan yeniden değiştiyse geri alınmaz)
