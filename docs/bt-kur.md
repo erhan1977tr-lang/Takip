@@ -15,7 +15,7 @@ oturumları kullanılmaz) ekranın dışında normal pencerede açar, sayfayı y
 
 1. TAKİP → Ayarlar → Entegrasyonlar → **Otomatik okuma**: kutuyu işaretleyin → Kaydet → **Yeni anahtar oluştur**.
    Anahtar (`btk_…`) yalnızca bir kez gösterilir; sunucuda yalnızca SHA-256 özeti tutulur.
-2. Görevi çalıştıracak bilgisayarda `scripts/bt-kur/` klasöründeki `kur.ps1` ve `bt-kur.ps1` aynı klasörde olsun.
+2. Görevi çalıştıracak bilgisayarda `scripts/bt-kur/` klasöründeki `kur.ps1`, `bt-kur.ps1` ve `gizli-baslat.vbs` aynı klasörde olsun. Görev `gizli-baslat.vbs` üzerinden pencere açmadan çalışır.
    O klasörde, görevi çalıştıracak Windows kullanıcısıyla:
    `powershell -ExecutionPolicy Bypass -File .\kur.ps1` → anahtarı yapıştırın.
 3. Görev "TAKIP BT kuru" adıyla her gün 07:00, 12:30 ve 15:00'te çalışır (bilgisayarın yerel saati — saat dilimi
