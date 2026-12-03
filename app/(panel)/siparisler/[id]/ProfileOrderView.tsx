@@ -88,6 +88,8 @@ export async function ProfileOrderView({ order, user, sp, t, m, locale, files, n
   const phase = depotPhase({ stage, status: order.status, pickupDate: p?.pickupDate ?? null, now });
   // Teslim bilgisi (karar 229): eksik alanlar (depo formu öncesi) ve müşterinin son değişiklik günü (alış gününden bir gün önce)
   const pickupMissing = p && !cancelled ? missingPickup(p) : [];
+  // Kurye teslim adresi alanının metinleri (4.6.4)
+  const courierAddressText = { label: t('profile.page.pickup.courierAddress'), hint: t('profile.page.pickup.courierAddressHint'), placeholder: t('profile.page.pickup.courierAddressPlaceholder') };
   const pickupDay = p?.pickupDate ? isoDay(p.pickupDate) : null;
   const editDeadline = pickupDay ? pickupEditDeadline(pickupDay) : null;
   const customerOpen = customerPickupOpen({ pickupDay, today: isoDay(depotToday(now)) });
@@ -241,7 +243,7 @@ export async function ProfileOrderView({ order, user, sp, t, m, locale, files, n
                 <div>
                   {/* Kurye ile gönderim (4.2.24, karar 324): seçilirse plaka istenmez */}
                   <CourierPlateField id="pk-plate" label={t('profile.page.approve.plate')} courierLabel={t('profile.page.pickup.courier')} courierHint={t('profile.page.pickup.courierHint')}
-                    placeholder={t('profile.page.approve.platePlaceholder')} required />
+                    address={courierAddressText} placeholder={t('profile.page.approve.platePlaceholder')} required />
                 </div>
               </div>
               <div className="row end" style={{ marginTop: 10 }}>
@@ -523,6 +525,9 @@ export async function ProfileOrderView({ order, user, sp, t, m, locale, files, n
                   {p.courier
                     ? <tr data-courier-row><td>{t('profile.page.pickup.plate')}</td><td><b>{t('profile.page.pickup.courierValue')}</b></td></tr>
                     : <tr><td>{t('profile.page.pickup.plate')}</td><td>{p.vehiclePlate ?? '—'}</td></tr>}
+                  {p.courier && (
+                    <tr data-courier-address-row><td>{t('profile.page.pickup.courierAddress')}</td><td style={{ whiteSpace: 'pre-line' }}>{p.courierAddress ?? '—'}</td></tr>
+                  )}
                   {signedLinks && <tr data-signed-row><td>{t('delivery.signed.label')}</td><td>{signedLinks}</td></tr>}
                 </tbody></table>
               ) : minPickup ? (
@@ -561,7 +566,7 @@ export async function ProfileOrderView({ order, user, sp, t, m, locale, files, n
                     {/* Depoya gitmeden önce telefon / plaka boş bırakılabilir (karar 229); depodaki siparişte zorunlu */}
                     <input id="up-phone" name="phone" type="tel" required={stage === 'DEPODA'} maxLength={40} defaultValue={p.contactPhone ?? ''} />
                     <CourierPlateField id="up-plate" labelClassName="small" label={t('profile.page.pickup.plate')} courierLabel={t('profile.page.pickup.courier')}
-                      courierHint={t('profile.page.pickup.courierHint')} defaultPlate={p.vehiclePlate ?? ''} defaultCourier={p.courier} required={stage === 'DEPODA'} />
+                      courierHint={t('profile.page.pickup.courierHint')} defaultPlate={p.vehiclePlate ?? ''} defaultCourier={p.courier} defaultAddress={p.courierAddress ?? ''} address={courierAddressText} required={stage === 'DEPODA'} />
                     <div className="row end" style={{ marginTop: 8 }}><button className="btn btn-primary">{t('profile.page.pickup.save')}</button></div>
                   </form>
                   {/* "Depoya iletilene kadar" notu müşterinin değiştirebildiği adımlar için; depodaki siparişte yöneticiye adminHint yeter */}

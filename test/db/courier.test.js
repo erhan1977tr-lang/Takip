@@ -49,9 +49,9 @@ after(async () => { await closeDb(); });
 
 dbTest('kurye: onayda plaka istenmez, sipariş plakasız depoya gider; depo e-postası kuyruğa girer', offline(async () => {
   const { id, offerId } = await offered();
-  await run(id, 'approve_profile_offer', 'cust', { offerId, pickupDate: pickDay(), phone: '0723000000', plate: '', courier: '1' });
+  await run(id, 'approve_profile_offer', 'cust', { offerId, pickupDate: pickDay(), phone: '0723000000', plate: '', courier: '1', courierAddress: 'Str. Exemplu 10, București' });
   let o = await load(id);
-  assert.deepEqual([o.profile.stage, o.profile.courier, o.profile.vehiclePlate], ['ONAYLANDI', true, null]);
+  assert.deepEqual([o.profile.stage, o.profile.courier, o.profile.vehiclePlate, o.profile.courierAddress], ['ONAYLANDI', true, null, 'Str. Exemplu 10, București']);
   await run(id, 'mark_proforma', 'admin', { proformaNo: 'PF-K1' });
   await run(id, 'send_to_warehouse', 'admin');
   o = await load(id);
@@ -63,7 +63,7 @@ dbTest('kurye seçilince yazılan plaka silinir; kurye seçilmeyen onay eskisi g
   const a = await offered();
   assert.equal(await codeOf(run(a.id, 'approve_profile_offer', 'cust', { offerId: a.offerId, pickupDate: pickDay(), phone: '0723000000', plate: '' })), 'BAD_PLATE');
   assert.equal(await codeOf(run(a.id, 'approve_profile_offer', 'cust', { offerId: a.offerId, pickupDate: pickDay(), phone: '0723000000', plate: '', courier: false })), 'BAD_PLATE');
-  await run(a.id, 'approve_profile_offer', 'cust', { offerId: a.offerId, pickupDate: pickDay(), phone: '0723000000', plate: 'B 9 XYZ', courier: true });
+  await run(a.id, 'approve_profile_offer', 'cust', { offerId: a.offerId, pickupDate: pickDay(), phone: '0723000000', plate: 'B 9 XYZ', courier: true, courierAddress: 'Str. Exemplu 10, București' });
   const o = await load(a.id);
   assert.deepEqual([o.profile.courier, o.profile.vehiclePlate], [true, null]);
 }));
@@ -73,19 +73,21 @@ dbTest('teslim bilgisini değiştir: kuryeden araca geçişte plaka gerekir (dep
   await run(id, 'approve_profile_offer', 'cust', { offerId, pickupDate: pickDay(), phone: '0723000000', plate: 'B 1 ABC' });
   let o = await load(id);
   assert.deepEqual([o.profile.courier, o.profile.vehiclePlate], [false, 'B 1 ABC']);
-  // Müşteri kuryeye geçer: plaka silinir
-  await run(id, 'update_pickup', 'cust', { phone: '0723000000', plate: 'B 1 ABC', courier: '1', expectedVersion: o.version });
+  // Müşteri kuryeye geçer: adres olmadan olmaz (4.6.4); plaka silinir
+  assert.equal(await codeOf(run(id, 'update_pickup', 'cust', { phone: '0723000000', plate: 'B 1 ABC', courier: '1', expectedVersion: o.version })), 'BAD_COURIER_ADDRESS');
+  await run(id, 'update_pickup', 'cust', { phone: '0723000000', plate: 'B 1 ABC', courier: '1', courierAddress: 'Str. Exemplu 10, București', expectedVersion: o.version });
   o = await load(id);
   assert.deepEqual([o.profile.courier, o.profile.vehiclePlate], [true, null]);
   // Formda kurye kutusu hiç yoksa (undefined) seçim değişmez
   await run(id, 'update_pickup', 'admin', { phone: '0723111111' });
   o = await load(id);
-  assert.deepEqual([o.profile.courier, o.profile.contactPhone], [true, '0723111111']);
+  assert.deepEqual([o.profile.courier, o.profile.contactPhone, o.profile.courierAddress], [true, '0723111111', 'Str. Exemplu 10, București']);
   await run(id, 'mark_proforma', 'admin', { proformaNo: 'PF-K2' });
   await run(id, 'send_to_warehouse', 'admin');
   // Depodaki siparişte yönetici araca geçerse plaka zorunlu
   assert.equal(await codeOf(run(id, 'update_pickup', 'admin', { phone: '0723111111', plate: '', courier: false })), 'BAD_PLATE');
   await run(id, 'update_pickup', 'admin', { phone: '0723111111', plate: 'b 2 def', courier: false });
   o = await load(id);
-  assert.deepEqual([o.profile.courier, o.profile.vehiclePlate], [false, 'B 2 DEF']);
+  // Araca geçince kurye adresi silinir
+  assert.deepEqual([o.profile.courier, o.profile.vehiclePlate, o.profile.courierAddress], [false, 'B 2 DEF', null]);
 }));

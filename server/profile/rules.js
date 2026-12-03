@@ -190,6 +190,17 @@ export function courierFlag(v) {
   return v === true || v === '1' || v === 'on' || v === 'true';
 }
 
+/**
+ * Kurye teslim adresi (4.6.4): "Kurye ile gönderim" seçiliyse ZORUNLU serbest metin (adres, yetkili kişi, telefon…).
+ * Satır sonları korunur, fazla boşluk atılır; 5–500 karakter. Geçersizse null.
+ * @param {unknown} v
+ */
+export function cleanCourierAddress(v) {
+  const s = String(v ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[\t ]+/g, ' ').trim()).filter(Boolean).join('\n');
+  if (s.length < 5 || s.length > 500) return null;
+  return s;
+}
+
 /** Depoya giden belgelerde (e-posta, Comanda Depozit PDF, depo sayfası) kurye ile gönderimin Romence metni */
 export const COURIER_TEXT_RO = 'Livrare prin curier';
 

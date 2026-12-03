@@ -146,9 +146,12 @@ dbTest('doğrudan sipariş: alış günü zorunlu ve depo kuralına uymalı; ge�
   assert.equal(await codeOf(order([['GK15', 1]], { pickup: { pickupDate: pickDay(), plate: 'B 1 ABC' } })), 'BAD_PHONE');
   assert.equal(await codeOf(order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000' } })), 'BAD_PLATE');
   assert.equal(await codeOf(order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000', plate: '', courier: false } })), 'BAD_PLATE');
-  const kur = await order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000', plate: '', courier: true } });
+  // 4.6.4: kurye seçilirse kurye teslim adresi zorunlu
+  assert.equal(await codeOf(order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000', plate: '', courier: true } })), 'BAD_COURIER_ADDRESS');
+  assert.equal(await codeOf(order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000', plate: '', courier: true, courierAddress: '  ab ' } })), 'BAD_COURIER_ADDRESS');
+  const kur = await order([['GK15', 1]], { pickup: { pickupDate: pickDay(), phone: '0723 000 000', plate: '', courier: true, courierAddress: ' Str. Exemplu 10 ' } });
   const ko = await load(kur.id);
-  assert.deepEqual([ko.profile.stage, ko.profile.courier, ko.profile.vehiclePlate, ko.profile.contactPhone], ['ONAYLANDI', true, null, '0723 000 000']);
+  assert.deepEqual([ko.profile.stage, ko.profile.courier, ko.profile.vehiclePlate, ko.profile.contactPhone, ko.profile.courierAddress], ['ONAYLANDI', true, null, '0723 000 000', 'Str. Exemplu 10']);
   assert.equal(await db.order.count({ where: { customerId: firm.id } }), n0 + 1, 'yalnızca kuryeli geçerli sipariş açıldı');
 }));
 

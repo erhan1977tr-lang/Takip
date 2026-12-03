@@ -52,6 +52,11 @@ export default async function DepotPage({ params, searchParams }: { params: Prom
       <p className="muted small" style={{ marginTop: 4 }}>
         {t('profile.depot.pickup', { date: fmtDate(p.pickupDate) })}{p.contactPhone ? ` · ${p.contactPhone}` : ''}{p.courier ? ` · ${t('profile.depot.courier')}` : p.vehiclePlate ? ` · ${p.vehiclePlate}` : ''}
       </p>
+      {p.courier && p.courierAddress && (
+        <p className="small" style={{ marginTop: 4, whiteSpace: 'pre-line' }} data-courier-address>
+          <b>{t('profile.depot.courierAddress')}:</b> {p.courierAddress}
+        </p>
+      )}
       {sp.ok === 'done' && <div className="alert alert-ok">{t('profile.depot.done')}</div>}
       {sp.ok === 'added' && <div className="alert alert-ok">{t('profile.depot.added')}</div>}
       {sp.ok === 'report' && <div className="alert alert-ok">{t('delivery.depot.reportDone', { n })}</div>}

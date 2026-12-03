@@ -1488,6 +1488,8 @@ model ProfileOrder {
   vehiclePlate     String?
   // 4.2.24 (karar 324): "Kurye ile gönderim" — araç plakası gerekmez, depoya "prin curier" olarak gider
   courier          Boolean      @default(false)
+  // 4.6.4: kurye teslim adresi — kurye seçiliyse zorunlu (müşteri girer; depo e-postası / PDF / depo sayfasında görünür)
+  courierAddress   String?
   // Proforma / ödeme / depo / teslim / fatura
   proformaNo       String?
   proformaAt       DateTime?

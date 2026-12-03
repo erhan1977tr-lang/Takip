@@ -7,7 +7,7 @@ import { getEnv } from '../env.js';
 import { executeAction } from '../orders/transitions.js';
 import { cancelLock } from '../orders/financial-lock.js';
 import { DEPOT_CALENDAR, DEPOT_TIME_ZONE, NoOpenDayError, dayDate, dayKeyOf, localDay, pickupOnForward, pickupProblem } from './dates.js';
-import { BEFORE_WAREHOUSE, PICKUP_EDITABLE, PROFILE_TYPE, cleanPhone, cleanPlate, courierFlag, customerPickupOpen, missingPickup, missingPrices, optionalField, orderStatusFor, parsePrice, profileActions, profileTotals } from './rules.js';
+import { BEFORE_WAREHOUSE, PICKUP_EDITABLE, PROFILE_TYPE, cleanPhone, cleanPlate, cleanCourierAddress, courierFlag, customerPickupOpen, missingPickup, missingPrices, optionalField, orderStatusFor, parsePrice, profileActions, profileTotals } from './rules.js';
 import { calendarOverrides } from '../calendar/service.js';
 import { getLoadingDateSetting, profilePickupFloor } from '../orders/loading-date-setting.js';
 import { can } from '../auth/permissions.js';
@@ -159,10 +159,17 @@ async function pickupInput(h, { requireAll }) {
   if (courier !== undefined) out.courier = courier;
   if (courier === true) {
     out.vehiclePlate = null;
-  } else if (p.plate !== undefined || requireAll) {
-    const plate = optional ? optionalField(p.plate, cleanPlate) : cleanPlate(p.plate);
-    if (plate === undefined || (!optional && !plate)) throw new WorkflowError('BAD_PLATE');
-    out.vehiclePlate = plate;
+    // 4.6.4: kurye seçiliyse kurye teslim adresi zorunlu (alan kutuyla birlikte görünür); kurye kaldırılınca adres silinir
+    const address = cleanCourierAddress(p.courierAddress);
+    if (!address) throw new WorkflowError('BAD_COURIER_ADDRESS');
+    out.courierAddress = address;
+  } else {
+    if (courier === false) out.courierAddress = null;
+    if (p.plate !== undefined || requireAll) {
+      const plate = optional ? optionalField(p.plate, cleanPlate) : cleanPlate(p.plate);
+      if (plate === undefined || (!optional && !plate)) throw new WorkflowError('BAD_PLATE');
+      out.vehiclePlate = plate;
+    }
   }
   return out;
 }
@@ -304,7 +311,7 @@ const ACTIONS = {
     // Müşteri alış gününden BİR GÜN ÖNCESİNE kadar değiştirebilir (karar 229; depo günü, sunucu saati)
     if (!staff && !customerPickupOpen({ pickupDay: prev, today: localDay(h.now, DEPOT_TIME_ZONE) })) throw new WorkflowError('PICKUP_DEADLINE');
     const info = await pickupInput(h, { requireAll: false });
-    const before = { pickupDate: prev, contactPhone: h.order.profile.contactPhone, vehiclePlate: h.order.profile.vehiclePlate, courier: h.order.profile.courier };
+    const before = { pickupDate: prev, contactPhone: h.order.profile.contactPhone, vehiclePlate: h.order.profile.vehiclePlate, courier: h.order.profile.courier, courierAddress: h.order.profile.courierAddress };
     await h.tx.profileOrder.update({ where: { orderId: h.order.id }, data: info });
     const date = info.pickupDate ?? h.order.profile.pickupDate;
     const day = date ? dayKeyOf(date) : null;
