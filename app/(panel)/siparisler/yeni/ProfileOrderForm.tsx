@@ -133,7 +133,8 @@ export function ProfileOrderForm({ categories, products, suggestedNo, prefix, dr
             <div>
               {/* Kurye ile gönderim (4.2.24, karar 324): seçilirse plaka istenmez */}
               <CourierPlateField id="dg-plate" label={`${m.direct.plate}${directNow ? ' *' : ''}`} courierLabel={m.direct.courier} courierHint={m.direct.courierHint}
-                placeholder="B 123 ABC" defaultPlate={v?.plate ?? ''} defaultCourier={!!v?.courier} required={directNow && selected > 0} />
+                placeholder="B 123 ABC" defaultPlate={v?.plate ?? ''} defaultCourier={!!v?.courier} defaultAddress={v?.courierAddress ?? ''}
+                address={{ label: m.direct.courierAddress, hint: m.direct.courierAddressHint, placeholder: m.direct.courierAddressPlaceholder }} required={directNow && selected > 0} />
             </div>
           </div>
           <p className="hint">{m.direct.later}</p>

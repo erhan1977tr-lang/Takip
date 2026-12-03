@@ -10,7 +10,7 @@ function esc(s) {
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10).split('-').reverse().join('.') : '—');
 
 /**
- * @param {{ orderNo: string, firmName: string, pickupDate: Date | null, phone: string | null, plate: string | null, courier?: boolean,
+ * @param {{ orderNo: string, firmName: string, pickupDate: Date | null, phone: string | null, plate: string | null, courier?: boolean, courierAddress?: string | null,
  *   items: { code: string, name: string, unit: string, qty: number }[], link: string, validDays: number, resend?: boolean }} p
  * @returns {{ subject: string, text: string, html: string }}
  */
@@ -26,6 +26,8 @@ export function renderWarehouseEmail(p) {
     `Data ridicării: ${day(p.pickupDate)}`,
     `Telefon: ${p.phone ?? '—'}`,
     p.courier ? `Transport: ${COURIER_TEXT_RO.toUpperCase()}` : `Nr. mașină: ${p.plate ?? '—'}`,
+    // 4.6.4: kurye teslim adresi (kurye seçiliyse)
+    ...(p.courier ? [`Adresă livrare: ${(p.courierAddress ?? '—').replace(/\n/g, ', ')}`] : []),
     '',
     'Produse:',
     ...rows.map((r) => `  - ${r}`),
@@ -44,6 +46,7 @@ export function renderWarehouseEmail(p) {
 <tr><td style="color:#6b7280">Data ridicării</td><td><b>${esc(day(p.pickupDate))}</b></td></tr>
 <tr><td style="color:#6b7280">Telefon</td><td>${esc(p.phone ?? '—')}</td></tr>
 ${p.courier ? `<tr><td style="color:#6b7280">Transport</td><td><b>${esc(COURIER_TEXT_RO.toUpperCase())}</b></td></tr>` : `<tr><td style="color:#6b7280">Nr. mașină</td><td>${esc(p.plate ?? '—')}</td></tr>`}
+${p.courier ? `<tr><td style="color:#6b7280;vertical-align:top">Adresă livrare</td><td><b>${esc(p.courierAddress ?? '—').replace(/\n/g, '<br>')}</b></td></tr>` : ''}
 </table>
 <p style="margin-top:14px"><b>Produse</b></p>
 <table cellpadding="5" style="border-collapse:collapse;border:1px solid #e5e7eb">

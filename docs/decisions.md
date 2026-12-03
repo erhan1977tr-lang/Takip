@@ -793,6 +793,13 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - `LoadingDateBatch` güncellenemez / silinemez (tetikleyici). En çok 150 sipariş / işlem. `set_ship_date` değişmedi. Test: `test/bulk-ship-date.test.js`, `test/db/bulk-ship-date.test.js`.
 - **4.6.4 (Erhan, 03.12.2026) — 4.6.3'teki misafir engeli ve "tarih yazılmaz" kuralının yerine:** (1) müşteri bildirimi yeni günü yazar: "Yükleme gününüz değişti. Yeni yükleme günü: GG.AA.YYYY." / RO "Data încărcării dumneavoastră a fost modificată. Noua dată de încărcare: GG.AA.YYYY." (kuyruk verisi `newDay`; yeni günü taşımayan eski satır eski cümleyle); sipariş no, gerekçe, bağlantı yine yok. (2) Misafir yük bir gruptur: misafir sipariş + onu taşıyan sandığın bütün siparişleri; sandığında ev sahibinin kendi siparişi yoksa ya da yalnızca ev sahibi firma seçildiyse (`guestHostId`) ev sahibi firmanın o günkü siparişleri. Grup tamamen seçilirse ("Tüm günü taşı" dahil) birlikte taşınır: misafirli sandık önce taşınır (bağlar korunur), ev sahibinin siparişleri misafirden önce `set_ship_date` ile taşınır — böylece misafir bağı ve `guestHostId` kalır, sandık bildirimi yazılmaz. Grup bölünürse `GUEST_PARTIAL` (hiçbiri taşınmaz, kalanlar kendiliğinden seçilmez); gruptan biri taşınamıyorsa ya da ev sahibi firma o gün yüklemiyorsa `GUEST_LOCKED`. `GUEST` / `HOSTS_GUEST` kaldırıldı.
 
+## 345. Profil siparişi: kurye ile gönderimde zorunlu kurye teslim adresi (03.12.2026, 4.7.0)
+Ürün sahibi (03.12.2026): "Kurye ile gönderim" seçildiğinde müşteri kurye adres detaylarını mutlaka girsin; sayfanın altındaki ek bilgi alanına değil, teslim bilgileri kartına. Basit bir ek; önizleme onaylandı.
+- Alan: `ProfileOrder.courierAddress` (metin, boş olabilir). Kural `cleanCourierAddress` (`server/profile/rules.js`): satırlar korunur, fazla boşluk atılır, 5–500 karakter; geçersizse `BAD_COURIER_ADDRESS`.
+- Zorunluluk girişte: `createProfileOrder` (doğrudan sipariş) ve `pickupInput` (teklif onayı, `update_pickup`) kurye seçiliyse adres ister; kurye kaldırılınca (`courier = false`) adres silinir; formda kutu yoksa değişmez. Bileşen `components/CourierPlateField.tsx` kutu işaretliyken zorunlu `courierAddress` alanını gösterir.
+- `missingPickup` bilerek DEĞİŞMEDİ: adressiz eski kuryeli siparişler depoya iletilmeye devam eder (geçmiş siparişleri bekletmemek için).
+- Görünür olduğu yerler: sipariş sayfası teslimat kartı, depo e-postası ("Adresă livrare"), Comanda Depozit PDF ("ADRESA :", en fazla 3 satır), depo bağlantısı sayfası. Teslim onayı e-postası değişmedi.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |

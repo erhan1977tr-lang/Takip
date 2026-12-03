@@ -19,6 +19,7 @@ const day = (d) => (d ? new Date(d).toISOString().slice(0, 10).split('-').revers
  * @param {string | null} p.phone
  * @param {string | null} p.plate
  * @param {boolean} [p.courier]      kurye ile gönderim (4.2.24, karar 324): NR MASINI yerine TRANSPORT : LIVRARE PRIN CURIER
+ * @param {string | null} [p.courierAddress]  kurye teslim adresi (4.6.4): kurye seçiliyse ADRESA : satırı (en fazla 3 satır)
  * @param {Date | null} p.pickupDate   DATA DE LIVRARE
  * @param {Date} p.date                DATA (gönderim günü)
  * @param {{ code: string, name: string, unit: string }[]} p.categories  sıralı; unit: kategorinin birimi (CUTII…)
@@ -58,6 +59,13 @@ export function depotFormPdf(p) {
       if (p.courier) info('TRANSPORT :', COURIER_TEXT_RO.toUpperCase(), 178);
       else info('NR MASINI :', p.plate, 178);
       y = 192;
+      if (p.courier) {
+        // 4.6.4: kurye teslim adresi — TRANSPORT satırının altında, en fazla 3 satır
+        const lines = wrapText(String(p.courierAddress ?? '—').replace(/\n/g, ', '), 10, width() - 182, true).slice(0, 3);
+        page.text(M + 100, y + 4, 'ADRESA :', { size: 10, bold: true, align: 'right', width: 70 });
+        for (const l of lines) { page.text(M + 178, y + 4, l, { size: 10, bold: true }); page.line(M + 176, y + 8, page.width - M, y + 8, 0.4, 0.6); y += 14; }
+        y += 6;
+      }
       if (p.note) {
         // Müşterinin notu tablonun üstünde (en fazla 2 satır)
         const lines = wrapText(`OBSERVAȚII: ${p.note}`, 8.5, width()).slice(0, 2);

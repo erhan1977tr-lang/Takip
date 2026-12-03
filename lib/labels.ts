@@ -152,6 +152,7 @@ const WORKFLOW_ERRORS: Record<string, string> = {
   NO_OPEN_DAY: 'profile.errors.noOpenDay',
   BAD_PHONE: 'profile.errors.badPhone',
   BAD_PLATE: 'profile.errors.badPlate',
+  BAD_COURIER_ADDRESS: 'profile.errors.badCourierAddress',
   PICKUP_LOCKED: 'profile.errors.pickupLocked',
   PICKUP_MISSING: 'profile.errors.pickupMissing',
   BAD_PRICE_TABLE: 'profile.errors.badPriceTable',

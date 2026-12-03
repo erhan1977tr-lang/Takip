@@ -9,7 +9,7 @@ import { outboxEvent } from '../domain/outbox.js';
 import { enqueueOutbox, writeAudit, writeHistory } from '../orders/journal.js';
 import { formatTypedNo, pickNumber, requestedNumbers } from '../orders/create.js';
 import { slaDeadline } from '../orders/rules.js';
-import { PROFILE_TYPE, cleanPhone, cleanPlate, courierFlag, missingPrices, orderStatusFor, profileTotals } from './rules.js';
+import { PROFILE_TYPE, cleanPhone, cleanPlate, cleanCourierAddress, courierFlag, missingPrices, orderStatusFor, profileTotals } from './rules.js';
 import { PROFILE_CURRENCY, priceFingerprint, profilePricesFor } from './pricing.js';
 import { recordStockShortage } from './stock.js';
 import { DEPOT_CALENDAR, dayDate, dayKeyOf, pickupProblem } from './dates.js';
@@ -46,7 +46,7 @@ export const profileRequestKey = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-
  * @param {import('@prisma/client').PrismaClient} db
  * @param {{ actor: { id: string, role: string, ip?: string | null }, firm: { id: string, prefix: string }, title: string | null,
  *   requestedNo: string | number, suggestedNo: string | number | null, items: object[], note?: string | null, draftId?: string | null,
- *   pickup?: { pickupDate?: unknown, phone?: unknown, plate?: unknown, courier?: unknown } | null, requestKey?: string | null,
+ *   pickup?: { pickupDate?: unknown, phone?: unknown, plate?: unknown, courier?: unknown, courierAddress?: unknown } | null, requestKey?: string | null,
  *   priceTableId?: string | null, priceFingerprint?: string | null, now?: Date }} p
  *   items: profileOrderItems() sonucu
  *   pickup / requestKey: Paket B (karar 229) — fiyat listesiyle doğrudan siparişte alış günü (zorunlu), telefon ve plaka
@@ -106,7 +106,10 @@ export async function createProfileOrder(db, { actor, firm, title, requestedNo, 
         const courier = courierFlag(pickup?.courier);
         const plate = courier ? null : cleanPlate(pickup?.plate);
         if (!courier && !plate) throw new WorkflowError('BAD_PLATE');
-        info = { pickupDate: dayDate(dayKeyOf(day)), contactPhone: phone, vehiclePlate: plate, courier };
+        // 4.6.4: kurye seçiliyse kurye teslim adresi zorunlu
+        const courierAddress = courier ? cleanCourierAddress(pickup?.courierAddress) : null;
+        if (courier && !courierAddress) throw new WorkflowError('BAD_COURIER_ADDRESS');
+        info = { pickupDate: dayDate(dayKeyOf(day)), contactPhone: phone, vehiclePlate: plate, courier, courierAddress };
       }
       const amount = profileTotals(lines).amount.toFixed(2);
       const stage = direct ? 'ONAYLANDI' : 'FIYAT_BEKLIYOR';
