@@ -800,6 +800,12 @@ durumlar); (4) eski bir onaya hiç olmayan sipariş / satırın eklenmesi; (5) B
 - `missingPickup` bilerek DEĞİŞMEDİ: adressiz eski kuryeli siparişler depoya iletilmeye devam eder (geçmiş siparişleri bekletmemek için).
 - Görünür olduğu yerler: sipariş sayfası teslimat kartı, depo e-postası ("Adresă livrare"), Comanda Depozit PDF ("ADRESA :", en fazla 3 satır), depo bağlantısı sayfası. Teslim onayı e-postası değişmedi.
 
+## 346. Sitede de ☰ / ✕ menü (08.12.2026, 4.8.0)
+Ürün sahibi: "Takip'in site görünümünü de mobil görünüm gibi yapalım mı? Hamburger menü açılış ikonu ve X ile menü kapanışı." (karar 338'in uygulamadaki düzeni sitede de.)
+- Dar ekran (≤ 800 px, tarayıcı + uygulamalar): GKH logosunun solunda ☰ menüyü açar, menüdeki büyük ✕ kapatır; üstteki yatay sekme şeridi kalktı, sayaçlar açılır menüde.
+- Geniş ekran: yan menü eskisi gibi açık başlar (tercih tarayıcıda saklanır); "‹" yerine ✕ menüyü gizler, menü gizliyken üst çubukta ☰ + logo görünür ve menüyü geri açar. Sol kenardaki küçük "›" sekmesi kaldırıldı.
+- Yalnızca görünüm; menü öğeleri, yetkiler, sayaçlar ve sayfalar değişmedi. `data-app` artık yalnızca mağaza rozetlerini gizler.
+
 ## Sunucu (29.09.2026)
 
 | # | Konu | Karar |
