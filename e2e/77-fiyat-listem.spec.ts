@@ -59,7 +59,8 @@ test('müşteri kendi listesini görür: fiyatlı aktif camlar, seçili dilde; f
   await expect(rows.nth(1)).toContainText('E2E LİSTE CAM 10 — ŞEFFAF');
   await expect(rows.nth(1)).toContainText('39,00');
   await expect(page.locator('#fiyat-listem th').last()).toContainText('EUR');
-  const html = await page.content();
+  // Derleme kimlikleri (sunucu eylemi kimliği, dosya özetleri) rastgele rakam içerebilir; aramadan çıkarılır.
+  const html = (await page.content()).replace(/[0-9a-f]{32,}/g, '');
   for (const s of [...FACTORY_PRICES, '17.17', '210', 'E2E Fabrika Liste', 'E2E Liste Firma 1', 'E2E LİSTE CAM 6', 'E2E LİSTE PASİF', '3,33']) expect(html, s).not.toContain(s);
   // Adres parametresi firmayı / tabloyu seçemez
   await page.goto('/fiyat-listem?customerId=x&tableId=y&kind=SALES');
