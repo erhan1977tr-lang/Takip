@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.8.0 — 08.12.2026 — Sitede de ☰ / ✕ menü (karar 346)
+- Telefon ve tablette (tarayıcıda da) menü, GKH logosunun solundaki ☰ ile açılır ve büyük ✕ ile kapanır — mağaza uygulamalarıyla aynı. Üstteki yatay sekme şeridi kalktı; kırmızı sayaçlar açılan menüde.
+- Bilgisayarda yan menü eskisi gibi açık; "‹" yerine ✕ ile gizlenir, gizliyken üst çubukta ☰ + logo görünür ve menüyü geri açar. Sol kenardaki küçük "›" sekmesi kaldırıldı.
+- Yalnızca görünüm değişti; menü öğeleri, yetkiler ve sayfalar aynı.
+
 ## 4.7.0 — 03.12.2026 — Profil siparişi: kurye ile gönderimde zorunlu kurye teslim adresi (karar 345)
 - "Kurye ile gönderim" işaretlenince aynı kartta, kutunun hemen altında zorunlu "Kurye teslim adresi" alanı açılır (RO: "Adresa de livrare prin curier"): yeni sipariş formu (fiyat listeli), teklif onayı ve "Bilgileri değiştir". Adres boşsa sipariş / kayıt yapılmaz; sunucu da denetler (5–500 karakter).
 - Adres sipariş sayfasındaki teslimat kartında, depo e-postasında ("Adresă livrare"), Comanda Depozit PDF'inde ("ADRESA :") ve depo bağlantısı sayfasında görünür. Telefon ve plaka gibi depoya iletilene kadar değiştirilebilir; kurye kaldırılınca adres silinir.

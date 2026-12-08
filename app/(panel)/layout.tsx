@@ -66,7 +66,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="shell">
       <script dangerouslySetInnerHTML={{ __html: SIDEBAR_INIT }} />
       <aside className="sidebar">
-        {/* Başlık satırı (eski TAKİP düzeni): ürün adı + sürüm; sağında menüyü gizleme düğmesi (SidebarToggle) */}
+        {/* Başlık satırı (eski TAKİP düzeni): ürün adı + sürüm; sağında menüyü kapatma ✕ düğmesi (SidebarToggle) */}
         <div className="side-head"><span className="side-product">{t('common.brand')}</span><VersionTag /></div>
         <BrandLogo version={false} />
         <div className="tag">{t('common.taglineUpper')}</div>
@@ -78,7 +78,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         {/* Sipariş sayfasında Hareketler buraya gelir (components/Sidebar.tsx → SidebarPortal) */}
         <div id={SIDEBAR_SLOT} className="sidebar-activity" />
       </aside>
-      <SidebarToggle hide={t('common.sidebarHide')} show={t('common.sidebarShow')} />
+      <SidebarToggle hide={t('common.sidebarHide')} />
       <div className="main">
         <header className="topbar">
           <div className="topbar-brand"><AppMenuButton label={t('common.sidebarShow')} /><BrandLogo compact /></div>
@@ -107,7 +107,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             </form>
           </div>
         </header>
-        <Suspense fallback={null}><NavLinks items={nav} variant="mobile" /></Suspense>
         <main className="content"><PreviewProvider text={{ ...m.files.preview, download: m.common.download }}>{children}</PreviewProvider></main>
         <AutoRefresh />
         <ServiceWorkerRegister />

@@ -133,14 +133,18 @@ test('kurulum komutu var olan hesabın rolünü / şifresini değiştirmez; --re
   await expect(page.getByRole('heading', { name: 'Kullanıcılar', exact: true })).toBeVisible();
 });
 
-test('mobil görünümde menü üstte yatay listelenir', async ({ browser }) => {
+test('mobil görünümde menü ☰ ile açılır, ✕ ile kapanır (4.8.0)', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto('/login');
   await page.fill('#email', ADMIN);
   await page.fill('#password', ADMIN_PW);
   await page.click('button[type=submit]');
-  await expect(page.locator('.mobile-nav')).toBeVisible();
+  await expect(page.locator('.mobile-nav')).toHaveCount(0);
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await page.locator('.app-menu-btn').click();
+  await expect(page.locator('.sidebar')).toBeVisible();
+  await page.locator('.sidebar-hide').click();
   await expect(page.locator('.sidebar')).toBeHidden();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);

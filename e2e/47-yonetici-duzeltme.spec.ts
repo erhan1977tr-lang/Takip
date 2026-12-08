@@ -321,9 +321,10 @@ test('"Profil Siparişleri" bölümü: kırmızı sayaç = fiyat bekleyen profil
     'Profil — fiyat bekleyenler', 'Profil — onaylanmamış teklifler', 'Profil — proforma / ödeme bekleyenler', 'Profil — depoda, teslim bekleyenler', 'Profil — faturalanacaklar',
   ]);
   await expect(admin.locator('#profil-profilePricing')).toContainText(`UNSP${no}`);
-  // Telefonda bölüm adı yok: sayaç bağlantıda
+  // Telefonda sayaç ☰ ile açılan menüde, bölüm adının yanında (4.8.0: yatay sekme şeridi yok)
   await admin.setViewportSize({ width: 390, height: 844 });
-  await expect(admin.locator('.mobile-nav a[href="/siparisler?view=profil"] [data-nav-count]')).toHaveText(text(expected + 1));
+  await admin.locator('.app-menu-btn').click();
+  await expect(section.locator('[data-nav-count]')).toHaveText(text(expected + 1));
   await shot(admin, 'mobil-profil-siparisleri');
   await admin.context().close();
   // Satış: bölüm yok, profil sayfası açılmaz (Sıra bende'ye döner)

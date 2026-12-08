@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 
 // Sol menü davranışı (eski GKH TAKIP düzeni), tüm roller için ortak düzende (app/(panel)/layout.tsx):
-//   - Masaüstü: "‹" menüyü tamamen gizler, içerik genişler; soldaki küçük "›" sekmesi geri açar.
+//   - Masaüstü: menüdeki ✕ menüyü tamamen gizler, içerik genişler; üst çubukta logonun solundaki ☰ geri açar (4.8.0).
 //     Tercih tarayıcıda saklanır (gkh.sidebar.collapsed = "1" | "0"), sayfa değişse de korunur.
 //   - Dar ekran: menü içeriğin üstüne açılan çekmece olur; sayfa değişince kapanır.
 // Durum <html data-sidebar="collapsed"> ve data-sidebar-mobile="open" öznitelikleriyle CSS'e verilir;
@@ -15,7 +15,8 @@ export const SIDEBAR_KEY = 'gkh.sidebar.collapsed';
 export const SIDEBAR_INIT = `try{if(localStorage.getItem('${SIDEBAR_KEY}')==='1')document.documentElement.setAttribute('data-sidebar','collapsed')}catch(e){}`;
 export const SIDEBAR_SLOT = 'sidebar-activity';
 
-// Mağaza uygulamaları (4.5.2): ☰ menü düğmesi YALNIZCA uygulamanın içinde görünür, tarayıcıdaki sitede görünmez.
+// Mağaza uygulamaları (4.5.2): uygulama tanıma. 4.8.0'dan beri ☰ / ✕ menü düzeni sitede de aynı; işaret yalnızca
+// mağaza rozetlerini uygulama içinde gizlemek için kullanılır (globals.css → html[data-app] .app-store).
 //   - iPhone kabuğu: User-Agent sonunda " GKHTakipIOS/<sürüm>" (components/apns-bridge.ts ile aynı işaret)
 //   - Android (TWA): açılışta document.referrer = "android-app://ro.gkh.takip"; giriş sayfasından panele geçince
 //     referrer kaybolduğu için işaret bu sekme boyunca sessionStorage'da tutulur.
@@ -41,28 +42,16 @@ function toggle(open: boolean) {
   }
 }
 
-/** Menüdeki "‹" düğmesi ve menü kapalıyken soldaki "›" sekmesi */
-export function SidebarToggle({ hide, show }: { hide: string; show: string }) {
+/** Menüdeki ✕ (menüyü kapatır). Açma düğmesi üst çubukta logonun solundaki ☰ (AppMenuButton) — 4.8.0, karar 346 */
+export function SidebarToggle({ hide }: { hide: string }) {
   const path = usePathname();
-  const [y, setY] = useState<number | null>(null);
   useEffect(() => {
     document.documentElement.removeAttribute('data-sidebar-mobile');
   }, [path]);
-  return (
-    <>
-      <button type="button" className="sidebar-hide" onClick={() => toggle(false)} aria-label={hide} title={hide}>‹</button>
-      {/* Menü kapalıyken sol kenar boyunca görünmez alan: ok, farenin bulunduğu yükseklikte belirir */}
-      <div className="sidebar-zone" onMouseMove={(e) => setY(e.clientY)}>
-        <button
-          type="button" className="sidebar-edge" onClick={() => toggle(true)} aria-label={show} title={show}
-          style={y == null ? undefined : { top: Math.min(Math.max(y - 22, 8), window.innerHeight - 52) }}
-        >›</button>
-      </div>
-    </>
-  );
+  return <button type="button" className="sidebar-hide" onClick={() => toggle(false)} aria-label={hide} title={hide}>{'\u2715'}</button>;
 }
 
-/** Uygulamada GKH logosunun solundaki ☰ düğmesi: menü çekmecesini açar (yalnızca data-app="1" iken görünür, CSS) */
+/** GKH logosunun solundaki ☰ düğmesi: menüyü açar (dar ekranda çekmece, geniş ekranda kapalı menüyü geri getirir). 4.8.0'dan beri sitede de görünür (CSS) */
 export function AppMenuButton({ label }: { label: string }) {
   return (
     <button type="button" className="app-menu-btn" onClick={() => toggle(true)} aria-label={label} title={label}>
