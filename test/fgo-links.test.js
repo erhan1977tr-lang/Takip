@@ -528,7 +528,9 @@ test('yapı: FGO\'nun verdiği adrese istek gönderen TEK yer downloadFgoPdf; ba
   const assistant = ['server/assistant/ai.js', 'server/assistant/panel-client.js', 'server/assistant/telegram.js', 'server/files/cad-preview.js'];
   // FGO API istemcisi (karar 289): yönlendirmeyi izlemez (redirect: 'manual' + 3xx hata)
   // Telefon bildirimi (karar 331) yalnızca doğrulanmış push hizmeti adreslerine gider, yönlendirme izlemez
-  assert.deepEqual(server.filter((f) => /redirect:\s*['"]/.test(noComments(read(f)))), [...assistant.slice(0, 3), 'server/documents/fgo-pdf.js', assistant[3], 'server/integrations/fgo.js', 'server/push/service.js']);
+  // BT kur dosyası (karar 347) yalnızca sabit BT adresine gider, yönlendirme izlemez (redirect: 'error')
+  assert.deepEqual(server.filter((f) => /redirect:\s*['"]/.test(noComments(read(f)))), [...assistant.slice(0, 3), 'server/documents/fgo-pdf.js', assistant[3], 'server/fx/bt-pull.js', 'server/integrations/fgo.js', 'server/push/service.js']);
+  assert.deepEqual([...noComments(read('server/fx/bt-pull.js')).matchAll(/redirect:\s*'(\w+)'/g)].map((m) => m[1]), ['error']);
   assert.deepEqual([...new Set([...noComments(read('server/push/service.js')).matchAll(/redirect:\s*'(\w+)'/g)].map((m) => m[1]))], ['error']);
   assert.deepEqual([...noComments(read('server/integrations/fgo.js')).matchAll(/redirect:\s*'(\w+)'/g)].map((m) => m[1]), ['manual']);
   for (const f of assistant) assert.deepEqual([...new Set([...noComments(read(f)).matchAll(/redirect:\s*'(\w+)'/g)].map((m) => m[1]))], ['error'], f);

@@ -8,7 +8,9 @@
 // Kim okur: BT (Akamai) sunucumuzun IPv4 ve IPv6 adresini engelliyor (26.11.2026: "Acces blocat", HTTP 403). Bu yüzden sayfayı
 // ürün sahibinin bilgisayarındaki zamanlanmış görev (deploy/bt-kur/) 07:00, 12:30, 15:00'te alır ve olduğu gibi
 // POST /kur/bt'ye gönderir (gizli anahtarla). Bütün doğrulama burada, sunucuda yapılır; görev hiçbir şeye karar vermez.
-// Sunucu BT'ye hiçbir istek göndermez.
+// 4.9.0: BT aynı kurları sunucular için açık bir dosyada da yayımlıyor (unit-exchange.xml); sunucu onu aynı saatlerde
+// kendisi çeker (server/fx/bt-pull.js — tek ağ isteği orada). İki yol aynı kurala yazar (applyReading); hangisi önce doğru
+// kuru getirirse o saat tamamlanır. Bu dosya ağa çıkmaz.
 //
 // Ne yapar, ne yapmaz:
 //   - Kur, yöneticinin elle girdiği "Günün BT kuru" ile AYNI kayda (IntegrationSetting 'fx.daily') yazılır, kaynağı AUTO.
@@ -26,6 +28,8 @@ export const BT_PAGE_URL = 'https://www.bancatransilvania.ro/curs-valutar';
 export const BT_AUTO_SLOTS = /** @type {const} */ (['07:00', '12:30', '15:00']);
 /** Bir saatin penceresi: görev bu sürede yeniden dener; bitince gözetim bakar */
 export const BT_AUTO_WINDOW_MS = 60 * 60_000;
+/** Sunucunun dosyayı yeniden çekmeden önce beklediği süre (yalnızca o saatin kuru gelmediyse) */
+export const BT_PULL_RETRY_MS = 10 * 60_000;
 /** Vânzare, BNR kurundan bu orandan fazla sapamaz (yanlış hücreyi okumaya karşı; BT farkı ~%2) */
 export const BT_MAX_BNR_GAP = 0.06;
 /** Sayfadaki "Actualizare" tarihi en çok bu kadar gün eski olabilir (hafta sonu / tatil) */
@@ -40,7 +44,19 @@ export const BT_PAGE_MAX_BYTES = 1_900_000;
 export const BT_AUTO_ERRORS = /** @type {const} */ ([
   'NOT_UNITS_TAB', 'NO_TABLE', 'NO_DATE', 'OLD_DATE', 'NO_EUR_ROW', 'BAD_NUMBERS', 'SELL_NOT_ABOVE_BUY', 'FAR_FROM_BNR',
   'OUT_OF_RANGE', 'TOO_LARGE', 'EMPTY',
+  // 4.9.0 — sunucunun kendisi çektiği BT dosyası (unit-exchange.xml, server/fx/bt-pull.js)
+  'NOT_XML', 'SPREAD_TOO_WIDE', 'HTTP_ERROR', 'FETCH_FAILED',
 ]);
+
+// 4.9.0 (ürün sahibinin talimatı 09.12.2026): BT, "În unitățile BT" kurlarını sunucular için açık bir dosyada yayımladığını
+// yazdı (https://dev.bancatransilvania.ro/unit-exchange.xml; developer-support). 09.12.2026'da sayfayla yan yana karşılaştırıldı:
+// EUR Vânzare 5,4450 = dosyadaki EUR <sell> 5.445 (USD / GBP / CHF / CAD da aynı). Canlı sunucu dosyaya erişiyor (HTTP 200).
+// exchange.xml ("În cont" kurları) FARKLIDIR ve bu politikada hiçbir zaman kullanılmaz.
+export const BT_UNITS_XML_URL = 'https://dev.bancatransilvania.ro/unit-exchange.xml';
+/** Dosyanın üst sınırı (bugün ~1 KB) */
+export const BT_XML_MAX_BYTES = 64_000;
+/** Satış / alış farkı bu orandan büyük olamaz (yanlış alanı okumaya karşı; BT farkı ~%3,6). BNR sütunu dosyada yoktur. */
+export const BT_MAX_SPREAD = 0.08;
 
 // ---------- ayrıştırma (saf) ----------
 
@@ -101,6 +117,44 @@ export function parseBtUnitsPage(html, { today }) {
   if (Math.abs(sell / bnr - 1) > BT_MAX_BNR_GAP) return { ok: false, code: 'FAR_FROM_BNR' };
   const r4 = (n) => Math.round(n * 10_000) / 10_000;
   return { ok: true, sell: r4(sell), buy: r4(buy), bnr: r4(bnr), pageDay };
+}
+
+/**
+ * BT'nin "În unitățile BT" dosyası (unit-exchange.xml): <xml><updateDate name="YYYY-AA-GG SS:DD:ss"/><exchangeRates>
+ * <currency name="EUR"><sell><value>5.445</value></sell><buy><value>5.255</value></buy></currency>…. Hata fırlatmaz.
+ * Sayfayla aynı denetimler (tarih ≤ BT_MAX_PAGE_AGE_DAYS gün, makul aralık, satış > alış); BNR sütunu dosyada olmadığı için
+ * BNR yakınlığı yerine satış / alış farkı denetlenir. Sonuç parseBtUnitsPage ile aynı biçimdedir (bnr: null).
+ * @param {string} xml
+ * @param {{ today: string }} o  bugün (YYYY-AA-GG, Bükreş)
+ * @returns {{ ok: true, sell: number, buy: number, bnr: null, pageDay: string } | { ok: false, code: typeof BT_AUTO_ERRORS[number] }}
+ */
+export function parseBtUnitsXml(xml, { today }) {
+  const s = String(xml ?? '');
+  if (!s.trim()) return { ok: false, code: 'EMPTY' };
+  if (s.length > BT_XML_MAX_BYTES) return { ok: false, code: 'TOO_LARGE' };
+  const open = s.indexOf('<exchangeRates>');
+  const close = s.indexOf('</exchangeRates>');
+  if (!/^\s*(<\?xml[^>]*\?>\s*)?<xml>/.test(s) || open < 0 || close < open) return { ok: false, code: 'NOT_XML' };
+  const dm = /<updateDate\s+name="(\d{4})-(\d{2})-(\d{2})(?:\s+\d{2}:\d{2}(?::\d{2})?)?"\s*\/>/.exec(s.slice(0, open));
+  if (!dm) return { ok: false, code: 'NO_DATE' };
+  const pageDay = `${dm[1]}-${dm[2]}-${dm[3]}`;
+  const age = dayDiff(pageDay, today);
+  if (!Number.isFinite(age) || age < 0 || age > BT_MAX_PAGE_AGE_DAYS) return { ok: false, code: 'OLD_DATE' };
+  const body = s.slice(open, close);
+  const rows = [...body.matchAll(/<currency\s+name="EUR"\s*>([\s\S]{0,400}?)<\/currency>/g)];
+  if (rows.length !== 1) return { ok: false, code: 'NO_EUR_ROW' };
+  const val = (tag) => {
+    const m = [...rows[0][1].matchAll(new RegExp(`<${tag}>\\s*<value>\\s*([^<\\s]*)\\s*</value>\\s*</${tag}>`, 'g'))];
+    return m.length === 1 ? toNum(m[0][1]) : NaN;
+  };
+  const sell = val('sell');
+  const buy = val('buy');
+  if (![sell, buy].every(Number.isFinite)) return { ok: false, code: 'BAD_NUMBERS' };
+  if (![sell, buy].every((n) => n >= FX_MIN && n <= FX_MAX)) return { ok: false, code: 'OUT_OF_RANGE' };
+  if (!(sell > buy)) return { ok: false, code: 'SELL_NOT_ABOVE_BUY' };
+  if (sell / buy - 1 > BT_MAX_SPREAD) return { ok: false, code: 'SPREAD_TOO_WIDE' };
+  const r4 = (n) => Math.round(n * 10_000) / 10_000;
+  return { ok: true, sell: r4(sell), buy: r4(buy), bnr: null, pageDay };
 }
 
 // ---------- saat (saf) ----------
@@ -202,19 +256,19 @@ export const getBtAutoState = (db) => readState(db);
 // ---------- gelen sayfa ----------
 
 /**
- * Bilgisayardaki görevin gönderdiği BT sayfasını işler (anahtar ve "açık" çağıranda doğrulanmıştır).
+ * Ayrıştırılmış (ya da reddedilmiş) okumayı kaydeder — iki yolun ORTAK kuralı: bilgisayardan gelen sayfa (applyBtPage) ve
+ * sunucunun çektiği dosya (applyBtXml, 4.9.0). Yöneticinin bugün elle girdiği kur önceliklidir; aynı kur yeniden yazılmaz.
  * @param {any} db
- * @param {{ html: string, now?: Date, timeZone: string, writeAudit: Function }} o
+ * @param {{ r: ReturnType<typeof parseBtUnitsPage> | ReturnType<typeof parseBtUnitsXml> | { ok: false, code: string }, via: 'PAGE' | 'XML', now: Date, timeZone: string, writeAudit: Function }} o
  * @returns {Promise<{ ok: true, rate: number, applied: boolean, reason?: 'MANUAL' | 'SAME' } | { ok: false, code: string }>}
  */
-export async function applyBtPage(db, { html, now = new Date(), timeZone, writeAudit }) {
+async function applyReading(db, { r, via, now, timeZone, writeAudit }) {
   const { day } = localClock(now, timeZone);
   const slot = slotFor(now, timeZone);
   const key = slot ? `${day}@${slot}` : null;
   const state = await readState(db);
-  const r = parseBtUnitsPage(html, { today: day });
   if (!r.ok) {
-    state.lastError = { code: r.code, day, slot, at: now.toISOString() };
+    state.lastError = { code: r.code, day, slot, at: now.toISOString(), via };
     if (key) state.slots[key] = { ...(state.slots[key] ?? {}), lastAt: now.toISOString(), code: r.code };
     await writeState(db, state, day);
     return { ok: false, code: r.code };
@@ -230,11 +284,66 @@ export async function applyBtPage(db, { html, now = new Date(), timeZone, writeA
     await saveDailyRate(db, { day, rate: r.sell, source: BT_AUTO_SOURCE, at: now.toISOString(), slot: slot ?? 'erken', pageDay: r.pageDay }, null, writeAudit);
     applied = true;
   }
-  state.last = { rate: r.sell, buy: r.buy, bnr: r.bnr, pageDay: r.pageDay, day, slot, at: now.toISOString(), applied, reason: reason ?? null };
+  state.last = { rate: r.sell, buy: r.buy, bnr: r.bnr, pageDay: r.pageDay, day, slot, at: now.toISOString(), applied, reason: reason ?? null, via };
   state.lastError = null;
   if (key) state.slots[key] = { ...(state.slots[key] ?? {}), lastAt: now.toISOString(), ok: true, rate: r.sell, code: null };
   await writeState(db, state, day);
   return { ok: true, rate: r.sell, applied, ...(reason ? { reason } : {}) };
+}
+
+/**
+ * Bilgisayardaki görevin gönderdiği BT sayfasını işler (anahtar ve "açık" çağıranda doğrulanmıştır).
+ * @param {any} db
+ * @param {{ html: string, now?: Date, timeZone: string, writeAudit: Function }} o
+ */
+export async function applyBtPage(db, { html, now = new Date(), timeZone, writeAudit }) {
+  const r = parseBtUnitsPage(html, { today: localClock(now, timeZone).day });
+  return applyReading(db, { r, via: 'PAGE', now, timeZone, writeAudit });
+}
+
+/**
+ * Sunucunun çektiği BT dosyasını (unit-exchange.xml) işler — ya da çekme hatasını (fetchCode) kaydeder. Ağ isteği burada
+ * değil, server/fx/bt-pull.js'tedir.
+ * @param {any} db
+ * @param {{ xml?: string, fetchCode?: 'HTTP_ERROR' | 'FETCH_FAILED' | 'TOO_LARGE', now?: Date, timeZone: string, writeAudit: Function }} o
+ */
+export async function applyBtXml(db, { xml, fetchCode, now = new Date(), timeZone, writeAudit }) {
+  const r = fetchCode ? { ok: false, code: fetchCode } : parseBtUnitsXml(xml ?? '', { today: localClock(now, timeZone).day });
+  return applyReading(db, { r, via: 'XML', now, timeZone, writeAudit });
+}
+
+/**
+ * Sunucu bu okuma saati için dosyayı şimdi çekmeli mi (saf karar; server/fx/bt-pull.js çağırır).
+ * Otomatik okuma açık + bir okuma saati başlamış + o saat için doğru kur henüz gelmemiş (sayfa ya da dosya) + son
+ * denemeden bu yana en az BT_PULL_RETRY_MS geçmiş + (saatin penceresi sürüyor YA DA bugün hiç kur yok). Böylece başarılı
+ * okumadan sonra istek atılmaz; hata durumunda saatte en çok 6 istek.
+ * @returns {Promise<{ pull: false } | { pull: true, key: string, day: string, slot: string }>}
+ */
+export async function btPullDue(db, { now, timeZone }) {
+  const settings = await getBtAutoSettings(db);
+  if (!settings.enabled) return { pull: false };
+  const { day, minutes } = localClock(now, timeZone);
+  const slot = slotFor(now, timeZone);
+  if (!slot) return { pull: false };
+  const key = `${day}@${slot}`;
+  const state = await readState(db);
+  const s = state.slots[key] ?? {};
+  if (s.ok) return { pull: false };
+  const last = Date.parse(s.pullAt ?? '');
+  if (Number.isFinite(last) && now.getTime() - last < BT_PULL_RETRY_MS && now.getTime() >= last) return { pull: false };
+  const inWindow = minutes < slotMinutes(slot) + WINDOW_MIN;
+  if (!inWindow) {
+    const current = await getDailyRate(db);
+    if (current && current.day === day) return { pull: false };
+  }
+  return { pull: true, key, day, slot };
+}
+
+/** Çekme denemesinin zamanını kaydeder (yeniden deneme aralığı için; istekten ÖNCE yazılır) */
+export async function markBtPull(db, { key, day, now }) {
+  const state = await readState(db);
+  state.slots[key] = { ...(state.slots[key] ?? {}), pullAt: now.toISOString() };
+  await writeState(db, state, day);
 }
 
 // ---------- gözetim (işçi) ----------

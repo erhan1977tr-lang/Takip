@@ -442,7 +442,7 @@ export default {
       invoiceNextAuto: "Şu an boş: numarayı FGO verir.",
       auto: {
         title: "Otomatik okuma (BT sitesi)",
-        intro: "Açıkken BT sayfası her gün 07:00, 12:30 ve 15:00'te (Bükreş saati) izinli bir makinedeki görev tarafından alınıp TAKİP'e gönderilir; kur bütün denetimlerden geçerse bu kutuya OTOMATİK olarak yazılır. Bugün elle girdiğiniz kur önceliklidir, otomatik okuma onu değiştirmez. Bugün hiç kur gelmezse son doğru kur en çok 3 gün kullanılır ve yöneticiye bildirim gider. Kapalıyken eski kural geçerlidir.",
+        intro: "Açıkken sunucu her gün 07:00, 12:30 ve 15:00'te (Bükreş saati) BT'nin „În unitățile BT” kur dosyasını (unit-exchange.xml) kendisi okur — o saatin kuru gelmezse 10 dakikada bir yeniden dener; izinli bir makinedeki görev de sayfayı gönderebilir. Kur bütün denetimlerden geçerse bu kutuya OTOMATİK olarak yazılır. Bugün elle girdiğiniz kur önceliklidir, otomatik okuma onu değiştirmez. Bugün hiç kur gelmezse son doğru kur en çok 3 gün kullanılır ve yöneticiye bildirim gider. Kapalıyken eski kural geçerlidir.",
         enabled: "Otomatik okuma açık",
         save: "Kaydet",
         rotate: "Yeni anahtar oluştur",
@@ -456,7 +456,7 @@ export default {
         statusManual: "Bugünkü kur elle girildi; otomatik okuma onu değiştirmez.",
         statusCarry: "Bugün için kur gelmedi: belgeler son doğru kurla ({rate}, {day}) kesilir.",
         lastRead: "Son okuma: {rate} — {at}",
-        lastError: "Son gelen sayfa kabul edilmedi ({at}): {reason}",
+        lastError: "Son okuma kabul edilmedi ({at}): {reason}",
         reason: {
           NOT_UNITS_TAB: "„În unitățile BT” tablosu bulunamadı (sayfa değişmiş ya da engel sayfası)",
           NO_TABLE: "kur tablosu bulunamadı ya da sütunlar değişmiş",
@@ -469,6 +469,10 @@ export default {
           OUT_OF_RANGE: "kur makul aralığın dışında",
           TOO_LARGE: "sayfa çok büyük",
           EMPTY: "boş sayfa",
+          NOT_XML: "BT kur dosyası beklenen biçimde değil",
+          SPREAD_TOO_WIDE: "satış ile alış kuru arasındaki fark çok büyük",
+          HTTP_ERROR: "BT kur dosyası alınamadı (BT hata yanıtı verdi)",
+          FETCH_FAILED: "BT kur dosyasına bağlanılamadı",
         },
       },
       dailyTitle: "Günün BT kuru (elle)",

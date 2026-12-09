@@ -439,7 +439,7 @@ export default {
       invoiceNextAuto: "Acum este gol: numărul îl dă FGO.",
       auto: {
         title: "Citire automată (site-ul BT)",
-        intro: "Când este activă, pagina BT este preluată zilnic la 07:00, 12:30 și 15:00 (ora României) de o sarcină de pe un calculator permis și trimisă la TAKİP; dacă trece toate verificările, cursul este scris aici ca AUTOMAT. Cursul introdus manual azi are prioritate, citirea automată nu îl modifică. Dacă azi nu sosește niciun curs, ultimul curs corect se folosește cel mult 3 zile și administratorul este notificat. Când este dezactivată, se aplică regula veche.",
+        intro: "Când este activă, serverul citește singur zilnic la 07:00, 12:30 și 15:00 (ora României) fișierul de curs BT „În unitățile BT” (unit-exchange.xml) — dacă cursul orei respective nu sosește, reîncearcă la fiecare 10 minute; și o sarcină de pe un calculator permis poate trimite pagina. Dacă trece toate verificările, cursul este scris aici ca AUTOMAT. Cursul introdus manual azi are prioritate, citirea automată nu îl modifică. Dacă azi nu sosește niciun curs, ultimul curs corect se folosește cel mult 3 zile și administratorul este notificat. Când este dezactivată, se aplică regula veche.",
         enabled: "Citire automată activă",
         save: "Salvează",
         rotate: "Generează cheie nouă",
@@ -453,7 +453,7 @@ export default {
         statusManual: "Cursul de azi a fost introdus manual; citirea automată nu îl modifică.",
         statusCarry: "Azi nu a sosit niciun curs: documentele se emit cu ultimul curs corect ({rate}, {day}).",
         lastRead: "Ultima citire: {rate} — {at}",
-        lastError: "Ultima pagină primită a fost respinsă ({at}): {reason}",
+        lastError: "Ultima citire a fost respinsă ({at}): {reason}",
         reason: {
           NOT_UNITS_TAB: "tabelul „În unitățile BT” nu a fost găsit (pagina s-a schimbat sau pagină de blocare)",
           NO_TABLE: "tabelul de curs nu a fost găsit sau coloanele s-au schimbat",
@@ -466,6 +466,10 @@ export default {
           OUT_OF_RANGE: "cursul este în afara intervalului plauzibil",
           TOO_LARGE: "pagina este prea mare",
           EMPTY: "pagină goală",
+          NOT_XML: "fișierul de curs BT nu are formatul așteptat",
+          SPREAD_TOO_WIDE: "diferența dintre cursul de vânzare și cel de cumpărare este prea mare",
+          HTTP_ERROR: "fișierul de curs BT nu a putut fi preluat (BT a răspuns cu eroare)",
+          FETCH_FAILED: "conectarea la fișierul de curs BT a eșuat",
         },
       },
       dailyTitle: "Cursul BT al zilei (manual)",

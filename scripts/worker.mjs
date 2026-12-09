@@ -16,7 +16,8 @@
 //   - Tedarikçi siparişleri (Paket 6): yöneticinin onaylayıp gönderdiği siparişin Türkçe e-postası (teknik eklerle), en çok
 //     bir kez (server/suppliers/dispatch.js); tahmini yükleme tarihinden 2 gün önce yöneticiye hatırlatma (saatte bir).
 //   - Günün BT kuru (4.2.30): otomatik okuma açıkken bir okuma saatinin (07:00 / 12:30 / 15:00) penceresi bittiğinde kur
-//     gelmediyse ve bugün kur yoksa yöneticiye bildirim (server/fx/bt-auto.js). Yalnızca veritabanı; BT'ye istek atılmaz.
+//     gelmediyse ve bugün kur yoksa yöneticiye bildirim (server/fx/bt-auto.js). 4.9.0: aynı saatlerde BT'nin açık dosyası
+//     (unit-exchange.xml) sunucudan çekilir (server/fx/bt-pull.js; o saatin kuru gelince bir daha istenmez).
 //   node scripts/worker.mjs          → her dakika
 //   node scripts/worker.mjs --once   → bir tur (testler)
 import { PrismaClient } from '@prisma/client';
@@ -48,6 +49,8 @@ import { dispatchReceiptEmails } from '../server/suppliers/receipt-mail.js';
 import { dispatchReturnEmails } from '../server/profile/returns-mail.js';
 import { remindSupplierEta } from '../server/suppliers/service.js';
 import { btAutoWatchTick } from '../server/fx/bt-auto.js';
+import { btPullTick } from '../server/fx/bt-pull.js';
+import { writeAudit } from '../server/orders/journal.js';
 
 const once = process.argv.includes('--once');
 const INTERVAL_MS = 60_000;
@@ -241,10 +244,17 @@ async function inAppTick() {
   if (a.created) log('uygulama içi bildirim:', JSON.stringify(a));
 }
 
-// Her dakika: otomatik BT kuru gözetimi (yalnızca veritabanı; aynı saat için bir kez bildirim)
+// Her dakika: BT kurunu sunucudan çekme (4.9.0; gerekmiyorsa ağa çıkmaz) ve otomatik BT kuru gözetimi (yalnızca veritabanı;
+// aynı saat için bir kez bildirim). Çekme hatası gözetimi durdurmaz.
 async function btAutoTick() {
-  if (once) return; // --once (testler): kural test/bt-auto.test.js'te doğrudan denenir
-  await btAutoWatchTick(db, { now: new Date(), timeZone: getEnv().APP_TIMEZONE, log });
+  if (once) return; // --once (testler): kurallar test/bt-auto.test.js ve test/bt-pull.test.js'te doğrudan denenir
+  const timeZone = getEnv().APP_TIMEZONE;
+  try {
+    await btPullTick(db, { now: new Date(), timeZone, writeAudit, log });
+  } catch (e) {
+    log('BT kuru çekme hatası:', e?.message ?? e);
+  }
+  await btAutoWatchTick(db, { now: new Date(), timeZone, log });
 }
 
 async function tick() {
