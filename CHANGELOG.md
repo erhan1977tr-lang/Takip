@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.9.0 — 09.12.2026 — Günün BT kuru artık sunucudan okunuyor (karar 347)
+- BT, „În unitățile BT” kurlarını sunucular için açık bir dosyada yayımlıyor (unit-exchange.xml). TAKİP bu dosyayı her gün 07:00, 12:30 ve 15:00'te (Bükreş saati) kendisi okur; o saatin kuru gelmezse 10 dakikada bir yeniden dener. Bilgisayardaki görev gerekmez.
+- Kur yine aynı denetimlerden geçer ve aynı yere OTOMATİK olarak yazılır. Yöneticinin o gün elle girdiği kur önceliklidir; kur gelmezse son doğru kur en çok 3 gün kullanılır ve yöneticiye bildirim gider — bunlar değişmedi.
+- BT'nin "În cont" kurlarını veren diğer dosyası (exchange.xml) kullanılmaz. Bilgisayardan sayfa gönderme yolu şimdilik çalışmaya devam eder.
+
 ## 4.8.0 — 08.12.2026 — Sitede de ☰ / ✕ menü (karar 346)
 - Telefon ve tablette (tarayıcıda da) menü, GKH logosunun solundaki ☰ ile açılır ve büyük ✕ ile kapanır — mağaza uygulamalarıyla aynı. Üstteki yatay sekme şeridi kalktı; kırmızı sayaçlar açılan menüde.
 - Bilgisayarda yan menü eskisi gibi açık; "‹" yerine ✕ ile gizlenir, gizliyken üst çubukta ☰ + logo görünür ve menüyü geri açar. Sol kenardaki küçük "›" sekmesi kaldırıldı.

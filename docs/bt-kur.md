@@ -1,6 +1,19 @@
 # Günün BT kuru — otomatik okuma (kurulum ve işletme)
 
-Karar 328, CLAUDE.md madde 30. Kod: `server/fx/bt-auto.js`, `app/kur/bt/route.ts`, `scripts/bt-kur/`.
+Karar 328 ve 347, CLAUDE.md madde 30. Kod: `server/fx/bt-auto.js`, `server/fx/bt-pull.js`, `app/kur/bt/route.ts`, `scripts/bt-kur/`.
+
+## 4.9.0'dan beri: sunucu kendisi okur (karar 347)
+
+BT aynı kurları sunucular için açık bir dosyada yayımlıyor: `https://dev.bancatransilvania.ro/unit-exchange.xml`
+(09.12.2026'da sayfayla karşılaştırıldı: EUR Vânzare aynı). Otomatik okuma açıkken işçi bu dosyayı 07:00, 12:30 ve
+15:00'te (Bükreş saati) ister; o saatin kuru gelmezse 10 dakikada bir yeniden dener, gelince o saat için bir daha istemez.
+Denetim, kayıt, elle girilen kurun önceliği, 3 günlük yedek kural ve `FX_AUTO_FAILED` bildirimi aşağıdaki sayfa yoluyla
+aynıdır. Erişim denemesi: sunucuda `takip kur https://dev.bancatransilvania.ro/unit-exchange.xml`. İşçi günlüğünde
+"BT kuru (07:00) sunucudan okundu: 5.4450" satırı görünür. `exchange.xml` ("În cont") kullanılmaz.
+
+Aşağıdaki bilgisayar görevi artık gerekmez; `POST /kur/bt` yolu kaldırılana kadar çalışmaya devam eder.
+
+## Bilgisayar görevi (4.2.30 — eski yol)
 
 BT (Banca Transilvania) sunucumuzun ve bütün veri merkezlerinin IP adreslerini engellediği için kur sayfasını
 sunucu almaz. İzin verilen bir bilgisayardaki Windows görevi sayfayı alır ve olduğu gibi TAKİP'e gönderir; kuru
