@@ -16,7 +16,7 @@ import { isEmail } from '../documents/delivery.js';
 import { sendBrandedMail } from './send.js';
 import { FIRM_SELECT, announcementRecipients, firmRecipient } from '../push/announce.js';
 import {
-  CUSTOMER_MAIL_IMAGE_CID, CUSTOMER_MAIL_LIMITS, CUSTOMER_MAIL_TEMPLATES, ctaHref, pickLang, renderCustomerMail,
+  CUSTOMER_MAIL_IMAGE_CID, CUSTOMER_MAIL_LIMITS, CUSTOMER_MAIL_TEMPLATES, bodyOptional, ctaHref, imageRequired, pickLang, renderCustomerMail,
 } from './templates/customer-mail.js';
 
 export const CUSTOMER_MAIL = 'CUSTOMER_MAIL';
@@ -59,7 +59,7 @@ export function parseDraft(input) {
   const ctaRaw = String(input?.ctaUrl ?? '').trim();
   if (!subject || subject.length > L.subject) return { ok: false, code: 'SUBJECT' };
   if (heading.length > L.heading) return { ok: false, code: 'HEADING' };
-  if (!body || body.length > L.body) return { ok: false, code: 'BODY' };
+  if ((!body && !bodyOptional(template)) || body.length > L.body) return { ok: false, code: 'BODY' };
   // Düğme: ikisi birlikte (metin + https adres) ya da hiçbiri
   if (!!ctaLabel !== !!ctaRaw || ctaLabel.length > L.ctaLabel) return { ok: false, code: 'CTA' };
   const ctaUrl = ctaRaw ? ctaHref(ctaRaw) : null;
@@ -243,7 +243,9 @@ export async function queueCustomerMailTest(db, { actor, id, ip = null, now = ne
   if (!ID.test(String(id))) return NOT_FOUND;
   return db.$transaction(async (tx) => {
     await lock(tx, id);
-    if (!(await tx.customerMail.count({ where: { id } }))) return NOT_FOUND;
+    const mail = await tx.customerMail.findUnique({ where: { id }, select: { template: true, imageMime: true } });
+    if (!mail) return NOT_FOUND;
+    if (imageRequired(mail.template) && !mail.imageMime) return { ok: false, code: 'IMAGE_REQUIRED' };
     const me = await tx.user.findUnique({ where: { id: actor.id }, select: { email: true, isActive: true, deletedAt: true } });
     if (!me?.isActive || me.deletedAt || !isEmail(String(me.email ?? ''))) return { ok: false, code: 'NO_EMAIL' };
     const pending = await tx.notificationOutbox.count({ where: { type: CUSTOMER_MAIL, status: 'PENDING', AND: [{ payload: { path: ['mailId'], equals: id } }, { payload: { path: ['test'], equals: true } }] } });
@@ -260,7 +262,7 @@ const badSendAt = (sendAt, now) => !(sendAt instanceof Date) || Number.isNaN(sen
  * E-postayı kuyruğa alır (bir kez). Açık onay (confirm) ve gönderim zamanı zorunlu.
  * @param {any} db
  * @param {{ actor: any, id: string, confirm: boolean, sendAt: Date | null, overrides?: Record<string, string>, excluded?: string[], ip?: string | null, now?: Date }} p
- * @returns {Promise<{ ok: true, queued: number, sendAt: string } | { ok: false, code: 'FORBIDDEN' | 'NOT_FOUND' | 'CONFIRM' | 'SEND_AT' | 'ADDRESS' | 'NOT_DRAFT' | 'NO_RECIPIENTS' }>}
+ * @returns {Promise<{ ok: true, queued: number, sendAt: string } | { ok: false, code: 'FORBIDDEN' | 'NOT_FOUND' | 'CONFIRM' | 'SEND_AT' | 'ADDRESS' | 'NOT_DRAFT' | 'IMAGE_REQUIRED' | 'NO_RECIPIENTS' }>}
  */
 export async function queueCustomerMail(db, { actor, id, confirm, sendAt, overrides = {}, excluded = [], ip = null, now = new Date() }) {
   if (!allowed(actor)) return FORBIDDEN;
@@ -271,9 +273,10 @@ export async function queueCustomerMail(db, { actor, id, confirm, sendAt, overri
   if (badSendAt(sendAt, now)) return { ok: false, code: 'SEND_AT' };
   return db.$transaction(async (tx) => {
     await lock(tx, id);
-    const m = await tx.customerMail.findUnique({ where: { id }, select: { status: true } });
+    const m = await tx.customerMail.findUnique({ where: { id }, select: { status: true, template: true, imageMime: true } });
     if (!m) return NOT_FOUND;
     if (m.status !== 'DRAFT') return { ok: false, code: 'NOT_DRAFT' };
+    if (imageRequired(m.template) && !m.imageMime) return { ok: false, code: 'IMAGE_REQUIRED' };
     const { recipients } = await customerMailRecipients(tx, { overrides: sel.fixed, excluded: sel.out });
     if (!recipients.length) return { ok: false, code: 'NO_RECIPIENTS' };
     const at = new Date();
@@ -388,6 +391,7 @@ export async function dispatchCustomerMails(db, { transport, from, now = new Dat
     }
     const m = await mailOf(p.mailId);
     if (!m) { await skip(row, 'NO_MAIL'); continue; }
+    if (imageRequired(m.template) && !m.imageData) { await skip(row, 'NO_IMAGE'); continue; }
     let to = null;
     if (p.test === true) {
       // Deneme: yalnızca isteyen Yöneticinin şimdiki kayıtlı adresi

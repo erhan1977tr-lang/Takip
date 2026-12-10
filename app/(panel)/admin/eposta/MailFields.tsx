@@ -29,7 +29,7 @@ export default async function MailFields({ draft }: { draft: MailDraft }) {
         <input name="heading" maxLength={L.heading} defaultValue={draft.heading} data-mail-field="heading" />
       </label>
       <label className="field">{t('admin.customerMail.form.body')}
-        <textarea name="body" required maxLength={L.body} rows={10} defaultValue={draft.body} data-mail-field="body" />
+        <textarea name="body" maxLength={L.body} rows={10} defaultValue={draft.body} data-mail-field="body" />
       </label>
       <div className="hint">{t('admin.customerMail.form.bodyHint')}</div>
       <h3 className="sub-title">{t('admin.customerMail.form.cta')}</h3>

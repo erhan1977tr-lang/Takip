@@ -129,3 +129,25 @@ dbTest('telefon bildirimleri her zaman açık: saklanmış "kapalı" değeri yok
   await db.integrationSetting.upsert({ where: { key: 'push' }, create: { key: 'push', value: { enabled: false } }, update: { value: { enabled: false } } });
   assert.equal((await p.getPushSettings(db)).enabled, true);
 }));
+
+dbTest('sadece resim: metinsiz taslak olur; resim yokken deneme / kuyruk reddedilir, resimle gider', offline(async () => {
+  const r = await cm.createCustomerMail(db, { actor: actor(U.admin), input: draft({ template: 'IMAGE_ONLY', heading: '', body: '' }) });
+  assert.ok(r.ok);
+  const id = r.ok ? r.id : '';
+  const sendAt = new Date(Date.now() + 3600_000);
+  assert.equal((await cm.queueCustomerMailTest(db, { actor: actor(U.admin), id })).code, 'IMAGE_REQUIRED');
+  assert.equal((await cm.queueCustomerMail(db, { actor: actor(U.admin), id, confirm: true, sendAt })).code, 'IMAGE_REQUIRED');
+  assert.equal((await db.customerMail.findUnique({ where: { id } }))?.status, 'DRAFT');
+  await cm.setCustomerMailImage(db, { actor: actor(U.admin), id, image: { data: PNG, mime: 'image/png', size: PNG.length, checksum: null } });
+  const t = await cm.queueCustomerMailTest(db, { actor: actor(U.admin), id, now: new Date(Date.now() - 1000) });
+  assert.ok(t.ok);
+  const sent = [];
+  const transport = { sendMail: async (m) => { sent.push(m); return {}; } };
+  await cm.dispatchCustomerMails(db, { transport, from: 'takip@gkh.test' });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'admin@cm.test');
+  assert.match(String(sent[0].html), /data-template="IMAGE_ONLY"/);
+  assert.ok(sent[0].attachments.some((a) => a.cid === 'gorsel@takip'));
+  assert.ok((await cm.queueCustomerMail(db, { actor: actor(U.admin), id, confirm: true, sendAt })).ok);
+  await cm.cancelCustomerMail(db, { actor: actor(U.admin), id, confirm: true });
+}));

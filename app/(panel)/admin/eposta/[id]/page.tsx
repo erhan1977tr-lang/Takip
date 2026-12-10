@@ -7,7 +7,7 @@ import { getT, type MsgKey } from '@/lib/i18n';
 import { fmtDateTime } from '@/lib/format';
 import { ANNOUNCEMENT_TZ, defaultSendAt } from '@/server/push/announce.js';
 import { customerMailRecipients, loadCustomerMail } from '@/server/mail/customer-mail.js';
-import { renderCustomerMail } from '@/server/mail/templates/customer-mail.js';
+import { imageRequired, renderCustomerMail } from '@/server/mail/templates/customer-mail.js';
 import { MAIL_LOGO_CID } from '@/server/mail/layout.js';
 import { BRAND, brandLogoBytes } from '@/server/branding/index.js';
 import MailFields from '../MailFields';
@@ -103,8 +103,9 @@ export default async function CustomerMailPage({ params, searchParams }: {
 
       {draft && (
         <section className="card" id="gorsel" data-mail-image={m.hasImage ? 'yes' : 'no'}>
-          <h2>{t('admin.customerMail.image.title')}</h2>
-          <p className="muted small">{t('admin.customerMail.image.hint')}</p>
+          <h2>{t(imageRequired(m.template) ? 'admin.customerMail.image.titleRequired' : 'admin.customerMail.image.title')}</h2>
+          <p className="muted small">{t(imageRequired(m.template) ? 'admin.customerMail.image.hintImageOnly' : 'admin.customerMail.image.hint')}</p>
+          {imageRequired(m.template) && !m.hasImage && <div className="alert alert-warn" data-mail-image-required>{t('admin.customerMail.image.required')}</div>}
           <p>{m.hasImage ? t('admin.customerMail.image.current', { size: Math.ceil((m.imageSize ?? 0) / 1024) }) : t('admin.customerMail.image.none')}</p>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <form action={mailImageAction} className="row" style={{ gap: 8, flexWrap: 'wrap' }}>

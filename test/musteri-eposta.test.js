@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CUSTOMER_MAIL_IMAGE_CID, CUSTOMER_MAIL_TEMPLATES, TEMPLATE_TEXT, ctaHref, renderCustomerMail,
+  CUSTOMER_MAIL_IMAGE_CID, CUSTOMER_MAIL_TEMPLATES, TEMPLATE_TEXT, ctaHref, imageRequired, renderCustomerMail,
 } from '../server/mail/templates/customer-mail.js';
 import { customerMailMessage, parseDraft } from '../server/mail/customer-mail.js';
 import { isBranded } from '../server/mail/layout.js';
@@ -14,7 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 test('her şablon iki dilde hazır metinle açılır ve GKH düzeninde (logo) çıkar', () => {
-  for (const template of CUSTOMER_MAIL_TEMPLATES) {
+  for (const template of CUSTOMER_MAIL_TEMPLATES.filter((x) => x !== 'IMAGE_ONLY')) {
     for (const lang of ['ro', 'tr']) {
       const x = TEMPLATE_TEXT[template][lang];
       assert.ok(x.band && x.subject && x.heading && x.body, `${template}/${lang}`);
@@ -30,6 +30,31 @@ test('her şablon iki dilde hazır metinle açılır ve GKH düzeninde (logo) ç
   const ny = renderCustomerMail({ template: 'NEW_YEAR', lang: 'ro', ...TEMPLATE_TEXT.NEW_YEAR.ro });
   assert.match(ny.html, /🎆/);
   assert.match(ny.html, /La mulți ani!/);
+});
+
+test('sadece resim: bant ve başlık yok, logo + gömülü resim + isteğe bağlı satır; metin boş olabilir, resim zorunlu', () => {
+  assert.ok(CUSTOMER_MAIL_TEMPLATES.includes('IMAGE_ONLY'));
+  for (const lang of ['ro', 'tr']) {
+    const x = TEMPLATE_TEXT.IMAGE_ONLY[lang];
+    assert.ok(x.subject && x.body && !x.band && !x.heading, lang);
+    const m = renderCustomerMail({ template: 'IMAGE_ONLY', lang, ...x, image: true });
+    assert.ok(isBranded(m.html));
+    assert.match(m.html, /data-template="IMAGE_ONLY"/);
+    assert.match(m.html, new RegExp(`src="cid:${CUSTOMER_MAIL_IMAGE_CID}"`));
+    assert.doesNotMatch(m.html, /<h1|<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-radius:10px;"/);
+    assert.match(m.html, /text-align:center;">/);
+    assert.equal(m.text, x.body);
+  }
+  // Metinsiz: düz metin bölümü boş kalmaz (konu)
+  const bare = renderCustomerMail({ template: 'IMAGE_ONLY', lang: 'ro', subject: 'La mulți ani!', body: '', image: true });
+  assert.doesNotMatch(bare.html, /<p style=/);
+  assert.equal(bare.text, 'La mulți ani!');
+  assert.ok(imageRequired('IMAGE_ONLY') && !imageRequired('GENERAL'));
+  const base = { template: 'IMAGE_ONLY', lang: 'ro', subject: 'S', heading: '', body: '', ctaLabel: '', ctaUrl: '' };
+  assert.ok(parseDraft(base).ok);
+  assert.equal(parseDraft({ ...base, template: 'GENERAL' }).code, 'BODY');
+  assert.equal(parseDraft({ ...base, subject: '' }).code, 'SUBJECT');
+  assert.equal(parseDraft({ ...base, body: 'a'.repeat(5001) }).code, 'BODY');
 });
 
 test('metin kaçışlanır: HTML yazılamaz; boş satır = paragraf, satır sonu = <br>', () => {
