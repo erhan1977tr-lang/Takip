@@ -8,7 +8,7 @@ import { AV_STATUS_KEY, avHealth, getAvSettings } from '@/server/files/antivirus
 import { AV_ERRORS, safeSignature } from '@/server/files/clamav.js';
 import {
   saveAccountingAction, saveAntivirusAction, saveProductionApprovalAction, saveLoadingDateAction, saveDailyRateAction, saveFgoAction, saveTranslateAction, saveWarehouseAction, scanNowAction,
-  savePushSettingsAction, saveApnsSettingsAction, testAntivirusAction, testFgoAction, testTranslateAction,
+  saveApnsSettingsAction, testAntivirusAction, testFgoAction, testTranslateAction,
 } from './actions';
 import { getFgoSettings, manualInvoiceNumber } from '@/server/integrations/fgo.js';
 import { btRateFor, getDailyRate } from '@/server/fx/bt.js';
@@ -321,21 +321,17 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       </form>
       </>)}
 
-      {/* Telefon bildirimleri (4.2.33, karar 331): tümünü açma / kapama (acil durdurma) — yalnızca SETTINGS_MANAGE */}
+      {/* Telefon bildirimleri (4.2.33, karar 331): HER ZAMAN açık (4.10.0, karar 348) — kapatma düğmesi yok, yalnızca bilgi.
+          Müşterilere e-posta ayrı bölümde: Yönetici → Müşterilere e-posta (/admin/eposta). */}
       {full && pushCfg && pushNums && (
-      <form action={savePushSettingsAction} className="card" id="push">
+      <section className="card" id="push" data-push-always-on>
         <h2>{t('admin.integrations.push.title')}</h2>
         <p className="muted small">{t('admin.integrations.push.intro')}</p>
-        {sp.ok === 'push' && <div className="alert alert-ok">{t('admin.integrations.push.saved')}</div>}
-        <label className="check"><input type="checkbox" name="enabled" defaultChecked={pushCfg.enabled} /> {t('admin.integrations.push.enabled')}</label>
+        <p><span className="badge badge-ok">{t('admin.integrations.push.alwaysOn')}</span></p>
         <p className="muted small" data-push-stats>
           {pushCfg.publicKey ? t('admin.integrations.push.stats', { devices: pushNums.subscriptions, users: pushNums.users }) : t('admin.integrations.push.noKeys')}
         </p>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button className="btn btn-primary">{t('admin.integrations.push.save')}</button>
-          <Link className="btn" href="/admin/duyuru">{t('admin.integrations.push.announce')}</Link>
-        </div>
-      </form>
+      </section>
       )}
 
       {/* iPhone uygulaması bildirimleri (4.5.0, karar 337): Apple anahtarı yalnızca burada girilir, gösterilmez — SETTINGS_MANAGE */}

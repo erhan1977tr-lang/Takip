@@ -27,7 +27,7 @@ test('Yönetici Yardımcısı (karar 219): operasyonu yapar; kullanıcı / rol, 
   for (const p of ['USER_MANAGE', 'SETTINGS_MANAGE', 'AUDIT_VIEW', 'OPS_SETTINGS_MANAGE', 'CUSTOMER_DELETE']) assert.ok(can('ADMIN', p), p);
   for (const role of ['SATIS', 'CIZIM', 'MUSTERI', 'DENETIMCI']) for (const p of ['OPS_SETTINGS_MANAGE', 'CUSTOMER_DELETE']) assert.equal(can(role, p), false, `${role} ${p}`);
   // Menü: yönetici menüsü eksi "Kullanıcılar"
-  assert.match(read('lib/roles.ts'), /YONETICI_YARDIMCISI: ADMIN_NAV\.filter\(\(d\) => !\('href' in d\) \|\| d\.href !== '\/admin\/users'\),/);
+  assert.match(read('lib/roles.ts'), /YONETICI_YARDIMCISI: ADMIN_NAV\.filter\(\(d\) => !\('href' in d\) \|\| \(d\.href !== '\/admin\/users' && d\.href !== '\/admin\/eposta'\)\),/);
 });
 
 test('sunucu yetkisi (karar 219): kullanıcı yönetimi USER_MANAGE, giriş logları AUDIT_VIEW, operasyonel ayarlar OPS_SETTINGS_MANAGE, firma silme CUSTOMER_DELETE — her işlemin ilk satırı', () => {

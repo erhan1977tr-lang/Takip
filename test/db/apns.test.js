@@ -103,9 +103,6 @@ dbTest('ayar: yalnızca yönetici; anahtar mühürlü saklanır, ekrana ve denet
 }));
 
 dbTest('cihaz kaydı: geçerli belirteç, aynı cihaz başka kullanıcıya geçer, en çok 10, yalnızca kendi kaydını siler', offline(async () => {
-  await p.savePushSettings(db, { enabled: false }, actor(U.admin));
-  assert.equal((await p.saveApnsDevice(db, { user: U.a1, token: tok() })).code, 'DISABLED');
-  await p.savePushSettings(db, { enabled: true }, actor(U.admin));
   assert.equal((await p.saveApnsDevice(db, { user: U.a1, token: 'kısa' })).code, 'TOKEN');
   assert.equal((await p.saveApnsDevice(db, { user: null, token: tok() })).code, 'FORBIDDEN');
   const t = tok();
@@ -268,19 +265,9 @@ dbTest('Apple kesintisi tarayıcı bildirimlerini geciktirmez: bekletilen iPhone
   await db.notification.deleteMany({});
 }));
 
-dbTest('kapatma ve temizlik: telefon bildirimi kapalıyken gönderim yok; kullanıcı silme cihazı siler; kimlik değişince cihazlar silinir', offline(async () => {
+dbTest('temizlik: kullanıcı silme cihazı siler; kimlik değişince cihazlar silinir (telefon bildirimleri her zaman açık — 4.10.0)', offline(async () => {
   const t = tok();
   await p.saveApnsDevice(db, { user: U.a2, token: t });
-  await note(U.a2);
-  await p.savePushSettings(db, { enabled: false }, actor(U.admin));
-  const f = await fakeApns(200);
-  try {
-    assert.deepEqual(await run(f), { skipped: 'DISABLED' });
-    assert.equal(f.seen.length, 0);
-  } finally {
-    await f.stop();
-  }
-  await p.savePushSettings(db, { enabled: true }, actor(U.admin));
   const victim = await user('sil@ios.test', 'Silinecek', 'MUSTERI', A.id);
   await p.saveApnsDevice(db, { user: victim, token: tok() });
   await db.$transaction((tx) => anonymizeUser(tx, victim.id, new Date()));

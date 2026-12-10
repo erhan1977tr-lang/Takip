@@ -32,6 +32,7 @@ export default {
   loadings: 'Yüklemeler',
   users: 'Kullanıcılar',
   firms: 'Müşteriler',
+  customerMail: 'Müşterilere e-posta',
   catalog: 'Cam Kataloğu',
   prices: 'Fiyat Tabloları',
   customerPrices: 'Müşteri Fiyatları',

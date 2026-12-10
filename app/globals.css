@@ -1492,3 +1492,7 @@ tr.report-total td { font-weight: 700; background: var(--surface-2); }
 /* Müşteri "Fiyat listem" (karar 333): cam adı dar ekranda sarar, fiyat her zaman görünür */
 .price-list .pl-glass { white-space: normal; overflow-wrap: anywhere; }
 .card-flush .table-wrap .price-list td.pl-glass { white-space: normal; }
+
+/* Müşterilere genel e-posta (4.10.0): önizleme çerçevesi — e-postanın kendisi kendi renkleriyle görünür */
+.mail-preview { display: block; width: 100%; max-width: 680px; height: 1100px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+@media (max-width: 800px) { .mail-preview { height: 900px; } }

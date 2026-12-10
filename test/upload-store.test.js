@@ -432,9 +432,9 @@ test('yapı: bütün yükleme yolları storeFiles → storeUploads üzerinden; t
   assert.deepEqual(hits.storeUploads.sort(), ['lib/uploads.ts', 'server/files/store.js']);
   assert.deepEqual(hits.gelen, ['server/files/store.js'], 'geçici klasörü yalnızca saklama modülü kullanır');
   // Müşteri (yeni sipariş / taslak), ekip (çizim, dosya ekleme, teslim belgesi, katalog görseli, tedarikçi siparişinin teknik
-  // eki — Paket 6) ve depo bağlantısı
+  // eki — Paket 6, müşterilere genel e-postanın görseli — 4.10.0) ve depo bağlantısı
   assert.deepEqual(hits.storeFiles.sort(), [
-    'app/(panel)/admin/profil-katalogu/actions.ts', 'app/(panel)/siparisler/[id]/actions.ts', 'app/(panel)/siparisler/[id]/pdf-import-actions.ts', 'app/(panel)/siparisler/[id]/profile-actions.ts', 'app/(panel)/siparisler/[id]/return-actions.ts',
+    'app/(panel)/admin/eposta/actions.ts', 'app/(panel)/admin/profil-katalogu/actions.ts', 'app/(panel)/siparisler/[id]/actions.ts', 'app/(panel)/siparisler/[id]/pdf-import-actions.ts', 'app/(panel)/siparisler/[id]/profile-actions.ts', 'app/(panel)/siparisler/[id]/return-actions.ts',
     'app/(panel)/siparisler/tedarik/actions.ts', 'app/(panel)/siparisler/yeni/actions.ts', 'app/depo/[token]/actions.ts', 'lib/uploads.ts',
   ]);
   // Tedarikçi siparişinin eki: işlem yapan bilgisi ve sınır denetimi dosyalar saklanmadan ÖNCE; kayıt olmazsa (hata ya da

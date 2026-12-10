@@ -39,14 +39,14 @@ const MAX_ATTEMPTS = 3;
 const FORBIDDEN = /** @type {{ ok: false, code: 'FORBIDDEN' }} */ ({ ok: false, code: 'FORBIDDEN' });
 const allowed = (actor) => !!actor?.id && can(actor.role, 'USER_MANAGE');
 
-const USER_WHERE = { type: 'CUSTOMER', appRole: 'MUSTERI', isActive: true, deletedAt: null, passwordHash: { not: null } };
-const FIRM_SELECT = {
+export const USER_WHERE = { type: 'CUSTOMER', appRole: 'MUSTERI', isActive: true, deletedAt: null, passwordHash: { not: null } };
+export const FIRM_SELECT = {
   id: true, name: true, email: true, billingEmail: true,
   users: { where: USER_WHERE, select: { id: true }, take: 1 },
 };
 
 /** Firma → alıcı (adres yoksa null). Gönderimde de aynı kural kullanılır. */
-function firmRecipient(c) {
+export function firmRecipient(c) {
   if (!c || !c.users?.length) return null;
   const to = financialRecipient(c);
   if (!to) return null;
