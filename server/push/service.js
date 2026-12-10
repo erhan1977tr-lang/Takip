@@ -5,11 +5,10 @@
 //   - Metin kısadır: başlık + sipariş no (+ iç ekip için firma). Ayrıntı satırı (tutar, kullanıcı adı, hata metni, adres)
 //     kilit ekranına YAZILMAZ.
 //   - Anahtarlar (VAPID) işçi tarafından ilk açılışta üretilir ve saklanır (özel anahtar AUTH_SECRET ile mühürlü); sunucuda
-//     elle ayar gerekmez. Yönetici tümünü Ayarlar → Entegrasyonlar'dan kapatabilir (acil durdurma).
+//     elle ayar gerekmez. Telefon bildirimleri HER ZAMAN açıktır (4.10.0, karar 348 — Erhan): Yöneticinin kapatma düğmesi
+//     kaldırıldı; eskiden kaydedilmiş "kapalı" değeri de artık dikkate alınmaz. Kullanıcı yalnızca kendi cihazında kapatır.
 //   - Gönderim yalnızca işçide, iş akışı işleminin DIŞINDA yapılır; push hizmetine en çok bir kez (satır önce koşullu
 //     işaretlenir, sonra gönderilir — yeniden deneme yoktur; zil bildirimi zaten kalır).
-import { can } from '../auth/permissions.js';
-import { writeAudit } from '../orders/journal.js';
 import { openSecret, sealSecret } from '../crypto/secret.js';
 import { translate } from '../i18n/index.js';
 import { renderInApp } from '../notifications/inapp.js';
@@ -32,7 +31,7 @@ async function readRow(db) {
   const row = await db.integrationSetting.findUnique({ where: { key: PUSH_KEY } });
   const v = row?.value && typeof row.value === 'object' ? row.value : {};
   return {
-    enabled: v.enabled !== false, // varsayılan açık; yalnızca yönetici kapatır
+    enabled: true, // her zaman açık (4.10.0, karar 348): saklanmış "kapalı" değeri yok sayılır
     publicKey: typeof v.publicKey === 'string' ? v.publicKey : null,
     privateSealed: typeof v.privateSealed === 'string' ? v.privateSealed : null,
   };
@@ -60,25 +59,6 @@ export async function ensureVapidKeys(db, { secret }) {
     const value = { enabled: s.enabled, publicKey: k.publicKey, privateSealed: sealSecret(k.privateKey, secret, SECRET_PURPOSE) };
     await tx.integrationSetting.upsert({ where: { key: PUSH_KEY }, create: { key: PUSH_KEY, value }, update: { value } });
     return 'CREATED';
-  });
-}
-
-/**
- * Yönetici: telefon bildirimlerini aç / kapat (SETTINGS_MANAGE, denetim kaydıyla). Anahtarlara ve aboneliklere dokunmaz.
- * @returns {Promise<{ ok: true } | { ok: false, code: 'FORBIDDEN' }>}
- */
-export async function savePushSettings(db, { enabled }, actor) {
-  if (!can(actor?.role, 'SETTINGS_MANAGE')) return { ok: false, code: 'FORBIDDEN' };
-  return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('push-vapid', 0))`;
-    const before = await readRow(tx);
-    const value = { enabled: !!enabled, publicKey: before.publicKey, privateSealed: before.privateSealed };
-    await tx.integrationSetting.upsert({ where: { key: PUSH_KEY }, create: { key: PUSH_KEY, value, updatedById: actor.id }, update: { value, updatedById: actor.id } });
-    await writeAudit(tx, {
-      action: 'SETTINGS_UPDATE', entityType: 'IntegrationSetting', entityId: PUSH_KEY, userId: actor.id,
-      details: { before: { enabled: before.enabled }, after: { enabled: !!enabled } },
-    }, actor);
-    return { ok: true };
   });
 }
 

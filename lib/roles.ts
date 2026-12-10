@@ -61,6 +61,8 @@ const ADMIN_NAV: NavDef[] = [
   { section: 'nav.people' },
   { href: '/admin/users', key: 'nav.users' },
   { href: '/admin/firms', key: 'nav.firms' },
+  // Müşterilere genel e-posta (4.10.0, karar 348) — yalnızca USER_MANAGE (sayfa kendi yetkisini denetler)
+  { href: '/admin/eposta', key: 'nav.customerMail' },
   { section: 'nav.definitions' },
   { href: '/admin/katalog', key: 'nav.catalog' },
   { href: '/admin/fiyatlar', key: 'nav.prices' },
@@ -76,7 +78,7 @@ export const NAV: Record<AppRole, NavDef[]> = {
   ADMIN: ADMIN_NAV,
   // Yönetici Yardımcısı (Paket A, karar 219): yöneticinin menüsü, Kullanıcılar HARİÇ. "Ayarlar" yalnızca operasyonel
   // bölümlerle açılır (OPS_SETTINGS_MANAGE). Menü yalnızca görünümdür — her sayfa kendi yetkisini denetler.
-  YONETICI_YARDIMCISI: ADMIN_NAV.filter((d) => !('href' in d) || d.href !== '/admin/users'),
+  YONETICI_YARDIMCISI: ADMIN_NAV.filter((d) => !('href' in d) || (d.href !== '/admin/users' && d.href !== '/admin/eposta')),
   SATIS: [
     { section: 'nav.operations' },
     { href: '/siparisler', key: 'nav.orders' },

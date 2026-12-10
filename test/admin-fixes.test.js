@@ -230,12 +230,12 @@ test('menü (karar 269, 277, 284): yöneticinin ana bölüm sırası — Operasy
     'nav.reports': ['/admin/raporlar'],
     'nav.purchasing': ['/siparisler/tedarik', '/admin/muhasebe/tedarikciler'],
     'nav.profileOrders': ['/siparisler?view=profil', '/admin/profil-katalogu', '/admin/profil-katalogu/hesaplama', '/admin/profil-fiyatlari', '/admin/stok'],
-    'nav.people': ['/admin/users', '/admin/firms'],
+    'nav.people': ['/admin/users', '/admin/firms', '/admin/eposta'],
     'nav.definitions': ['/admin/katalog', '/admin/fiyatlar', '/admin/musteri-fiyatlari', '/admin/entegrasyonlar'],
     'nav.account': ['/ayarlar'],
   });
-  // Yönetici Yardımcısı aynı listeden (Kullanıcılar hariç) — sıra aynı
-  assert.match(roles, /YONETICI_YARDIMCISI: ADMIN_NAV\.filter\(\(d\) => !\('href' in d\) \|\| d\.href !== '\/admin\/users'\)/);
+  // Yönetici Yardımcısı aynı listeden (Kullanıcılar ve Müşterilere e-posta hariç — ikisi de USER_MANAGE, 4.10.0) — sıra aynı
+  assert.match(roles, /YONETICI_YARDIMCISI: ADMIN_NAV\.filter\(\(d\) => !\('href' in d\) \|\| \(d\.href !== '\/admin\/users' && d\.href !== '\/admin\/eposta'\)\)/);
 });
 
 test('menü (karar 216): yöneticinin "Profil Siparişleri" bölümü sayaçlı; profil tabloları ve profil tanımları bu bölümde; başka rol menüsünde yok', () => {

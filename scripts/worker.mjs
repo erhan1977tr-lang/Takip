@@ -35,6 +35,7 @@ import { outboxTransport } from '../server/mail/outbox-transport.js';
 import { getEnv, startupEnv } from '../server/env.js';
 import { dispatchPush, ensureVapidKeys } from '../server/push/service.js';
 import { dispatchAnnouncements } from '../server/push/announce.js';
+import { dispatchCustomerMails } from '../server/mail/customer-mail.js';
 import { createAssistant } from '../server/assistant/bot.js';
 import { createPanelServer } from '../server/assistant/panel.js';
 import { dispatchNotifications } from '../server/notifications/email.js';
@@ -132,6 +133,9 @@ async function profileTick() {
   // Müşterilere tek seferlik bilgi e-postası (4.2.33): yalnızca yöneticinin "Gönder"i ile kuyruğa giren işler
   const an = await dispatchAnnouncements(db, { transport: mail.transport, from: mail.from, appUrl: mail.appUrl, now, log });
   if (an.sent || an.failed || an.skipped) log('duyuru e-postası:', JSON.stringify(an));
+  // Müşterilere genel e-posta (4.10.0, karar 348): yalnızca yöneticinin "Kuyruğa al" / "Deneme gönder"i ile kuyruğa giren işler
+  const cm = await dispatchCustomerMails(db, { transport: mail.transport, from: mail.from, now, log });
+  if (cm.sent || cm.failed || cm.skipped) log('genel e-posta:', JSON.stringify(cm));
   // Sipariş olaylarının bildirim e-postaları (işlem tamamlandıktan sonra, kuyruktan)
   if (getEnv().NOTIFY_EMAILS) {
     const n = await dispatchNotifications(db, { ...mail, now, timeZone: getEnv().APP_TIMEZONE, log });

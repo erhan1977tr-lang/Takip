@@ -32,6 +32,7 @@ export default {
   loadings: 'Încărcări',
   users: 'Utilizatori',
   firms: 'Clienți',
+  customerMail: 'E-mail către clienți',
   integrations: 'Integrări',
   // Meniul „Setări” al administratorului (filele Integrări + Furnizori — Pachetul 6, decizia 179)
   adminSettings: 'Setări',

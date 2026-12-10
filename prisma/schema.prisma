@@ -2626,3 +2626,33 @@ model BlockedStockMovement {
   @@index([productId])
   @@index([profileReturnId])
 }
+
+// Müşterilere genel e-posta (4.10.0, karar 348): Yönetici konu + metin yazar, şablon seçer (Genel bilgi / Yılbaşı / Noel /
+// Önemli duyuru), isterse bir görsel ekler (JPG / PNG, veritabanında; e-postaya gömülü gider) ve gönderim zamanını seçer.
+// Taslak (DRAFT) düzenlenebilir; kuyruğa alınınca (QUEUED) metin sabitlenir — alıcı başına bir kuyruk satırı
+// (NotificationOutbox, tip CUSTOMER_MAIL). Bekleyenler iptal edilirse CANCELLED. Silinmez (gönderilmiş e-postanın kaydı).
+model CustomerMail {
+  id            String    @id @default(cuid())
+  template      String    // GENERAL | NEW_YEAR | CHRISTMAS | IMPORTANT
+  lang          String    @default("ro") // ro | tr
+  subject       String
+  heading       String
+  body          String
+  ctaLabel      String?
+  ctaUrl        String?   // yalnızca https
+  imageData     Bytes?
+  imageMime     String?   // image/jpeg | image/png
+  imageSize     Int?
+  imageChecksum String?
+  status        String    @default("DRAFT") // DRAFT | QUEUED | CANCELLED
+  sendAt        DateTime?
+  queuedAt      DateTime?
+  queuedById    String?
+  recipientCount Int      @default(0)
+  createdById   String
+  updatedById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}

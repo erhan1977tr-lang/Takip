@@ -62,13 +62,11 @@ dbTest('anahtarlar bir kez üretilir; yönetici kapatınca kayıt ve gönderim d
   // Özel anahtar düz metin olarak saklanmaz
   const row = await db.integrationSetting.findUnique({ where: { key: 'push' } });
   assert.equal(Object.keys(row.value).sort().join(','), 'enabled,privateSealed,publicKey');
-  assert.equal((await p.savePushSettings(db, { enabled: false }, actor(U.sales))).code, 'FORBIDDEN');
-  assert.equal((await p.savePushSettings(db, { enabled: false }, actor(U.admin))).ok, true);
+  // Telefon bildirimleri her zaman açık (4.10.0, karar 348): eskiden kaydedilmiş "kapalı" değeri yok sayılır
+  await db.integrationSetting.update({ where: { key: 'push' }, data: { value: { ...row.value, enabled: false } } });
+  assert.equal((await p.getPushSettings(db)).enabled, true);
   assert.equal((await p.getPushSettings(db)).publicKey, s.publicKey);
-  assert.equal((await p.saveSubscription(db, { user: U.a1, subscription: device() })).code, 'DISABLED');
-  assert.deepEqual(await p.dispatchPush(db, { secret: SECRET, subject: 'https://takip.test', fetchImpl: fakePush().fetchImpl }), { skipped: 'DISABLED' });
-  await p.savePushSettings(db, { enabled: true }, actor(U.admin));
-  assert.equal(await db.auditLog.count({ where: { action: 'SETTINGS_UPDATE', entityId: 'push' } }), 2);
+  assert.equal(typeof (/** @type {any} */ (p)).savePushSettings, 'undefined');
 }));
 
 dbTest('gönderim: yalnızca abonelikten sonraki yeni bildirim, bir kez; şifreli, kısa metin; 410 aboneliği siler', offline(async () => {
