@@ -4,10 +4,12 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.10.1 — 10.12.2026 — "Sadece resim" e-posta şablonu (karar 348)
+- Beşinci şablon "Sadece resim": renkli bant ve başlık yok; e-postada logo, sizin resminiz ve isterseniz altında kısa bir satır görünür. Bu şablonda metin isteğe bağlı, resim zorunlu (resim yüklenmeden deneme ve gönderim yapılamaz).
+
 ## 4.10.0 — 10.12.2026 — Müşterilere genel e-posta bölümü; telefon bildirimleri her zaman açık (karar 348)
 - Yeni bölüm "Müşterilere e-posta" (Yönetici menüsü → Kişiler): şablon seçin (Genel bilgi, Yılbaşı, Noel, Önemli duyuru), konu / başlık / metni yazın, isterseniz bir düğme ve bir görsel (JPG / PNG, en çok 1,5 MB) ekleyin. Önizleme sayfada görünür; "Kendime deneme gönder" e-postayı yalnızca sizin adresinize yollar.
 - Alıcılar firmaların fatura e-postası (yoksa firma e-postası); listeden firma çıkarılabilir, adres yalnızca bu e-posta için düzeltilebilir. Gönderim saatini siz seçersiniz; kuyruktaki e-postanın saati değiştirilebilir ya da bekleyenler iptal edilebilir. E-posta Romence ya da Türkçe olabilir.
-- Beşinci şablon "Sadece resim": renkli bant ve başlık yok; e-postada logo, sizin resminiz ve isterseniz altında kısa bir satır görünür. Bu şablonda metin isteğe bağlı, resim zorunlu (resim yüklenmeden deneme ve gönderim yapılamaz).
 - Telefon bildirimleri artık her zaman açık: Entegrasyonlar'daki açma / kapama kutusu kaldırıldı. "Müşterilere bilgi e-postası" düğmesi bu karttan çıktı; mobil uygulama duyurusu sayfası aynen duruyor ve yeni bölümden açılıyor.
 
 ## 4.9.0 — 09.12.2026 — Günün BT kuru artık sunucudan okunuyor (karar 347)
