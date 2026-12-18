@@ -4,6 +4,11 @@ Sürüm numarası logonun altında görünür ve her güncellemede artar:
 **yeni özellik → ikinci hane** (3.1.0), **düzeltme → üçüncü hane** (3.0.1).
 Önceki sistem v2.25 olduğu için yeni sistem 3.0.0 ile başladı.
 
+## 4.10.2 — 18.12.2026 — Profil siparişi: proforma FGO'da yoksa teslim faturası kesilmez, size sorulur (karar 349)
+- Depo siparişi "teslim edildi" yapınca TAKİP faturayı kesmeden önce siparişin proformasını FGO'ya sorar. Proforma FGO'da yoksa (FGO'da elle faturaya çevrilmiş ya da silinmiş olabilir) fatura KESİLMEZ: iş bekletilir, "Önemli kararlar"a ve muhasebe bildirimine düşer.
+- Sipariş sayfasındaki "Sonucu belirsiz FGO belgesi" kutusunda iki yol vardır: FGO'da bu siparişin faturası varsa seri + numarasını girip kaydedin (FGO'dan doğrulanır, tutar tutmalı; yeni fatura kesilmez) ya da FGO'da fatura yoksa onay kutusunu işaretleyip "yeniden gönder" ile faturayı kestirin (proforma bir daha sorulmaz). "Vazgeç" de durur.
+- FGO'nun eski arayüzü (v1) bir müşterinin faturalarını listeleyemediği için TAKİP FGO'daki faturayı kendisi aramaz; arama FGO v2 geçişinden sonra eklenebilir. FGO'ya ulaşılamazsa fatura eskisi gibi kesilir (kontrol yalnızca korumadır). Cam ve müşteri toplu faturaları değişmedi.
+
 ## 4.10.1 — 10.12.2026 — "Sadece resim" e-posta şablonu (karar 348)
 - Beşinci şablon "Sadece resim": renkli bant ve başlık yok; e-postada logo, sizin resminiz ve isterseniz altında kısa bir satır görünür. Bu şablonda metin isteğe bağlı, resim zorunlu (resim yüklenmeden deneme ve gönderim yapılamaz).
 

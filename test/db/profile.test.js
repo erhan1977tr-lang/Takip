@@ -729,3 +729,105 @@ dbTest('stok yetersizliği (karar 165): müşterinin siparişi ENGELLENMEZ; yetm
     assert.equal(await db.order.count({ where: { id: short.id, ...orderScope({ appRole: people[who].appRole, customerId: people[who].customerId }) } }), 0, who);
   }
 });
+
+// ---------- 4.10.2 (karar 349): proforma FGO'da yoksa teslim faturası kesilmez, yöneticiye sorulur ----------
+dbTest('FGO: proforma FGO\'da yok (elle faturaya çevrilmiş) → teslim faturası kesilmez, iş bekler; yönetici FGO faturasını kaydeder ya da yine de kestirir', async () => {
+  const { resolveUncertainJob, isParked } = await import('../../server/finance/uncertain.js');
+  const { UNCERTAIN_RECORDERS } = await import('../../server/finance/recorders.js');
+  await fgoOn();
+  await db.customer.update({ where: { id: firm.id }, data: { taxId: '998877', regCom: 'J40/1/2020', county: 'Ilfov', city: 'Voluntari', address: 'Str. X 1', fxPolicy: 'BNR', fxMarkupPercent: null } });
+  /** Sahte FGO: proforma ve fatura keser; getstatus "yok" listesindeki belgeler için FGO'nun kalıcı "Factura nu exista" yanıtı */
+  function fgoWith(numbers, { absent = new Set(), totals = new Map() } = {}) {
+    const emits = [];
+    const statuses = [];
+    const fetchImpl = async (url, init) => {
+      const form = Object.fromEntries(new URLSearchParams(init.body));
+      if (String(url).endsWith('/factura/getstatus')) {
+        const ref = `${form.Serie}${form.Numar}`;
+        statuses.push(ref);
+        if (absent.has(ref)) return new Response(JSON.stringify({ Success: false, Message: 'Factura nu exista' }));
+        return new Response(JSON.stringify({ Success: true, Factura: { Numar: form.Numar, Serie: form.Serie, Valoare: totals.get(ref) ?? '100.00', ValoareAchitata: '0' } }));
+      }
+      emits.push(form);
+      const n = numbers.shift();
+      return new Response(JSON.stringify({ Success: true, Factura: { Numar: String(n), Serie: form.Serie, Link: `https://fgo.example/${form.Serie}${n}.pdf` } }));
+    };
+    return { emits, statuses, fetchImpl };
+  }
+  const noSleep = async () => {};
+  const bnrImpl = bnrOf('4.9765', '2026-10-02');
+  // Önceki testlerden kuyrukta kalan FGO işleri bu testin sahte numaralarını tüketmesin
+  await db.notificationOutbox.updateMany({ where: { type: { in: ['FGO_PROFORMA', 'FGO_INVOICE'] }, status: 'PENDING' }, data: { status: 'SKIPPED' } });
+  async function deliveredOrder(proformaNo) {
+    const { id } = await newProfileOrder([['GK15', 2]]);
+    let o = await load(id);
+    await run(id, 'send_profile_offer', 'admin', { lines: pricesOf(o, '18') });
+    o = await load(id);
+    await run(id, 'approve_profile_offer', 'cust', { offerId: o.offers[0].id, pickupDate: pickDay(), phone: '0723000000', plate: 'B 9 FGO' });
+    const pf = fgoWith([proformaNo]);
+    assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: pf.fetchImpl, bnrImpl, sleep: noSleep })), { done: 1, failed: 0 });
+    await run(id, 'mark_paid', 'admin', { paidDate: today() });
+    await run(id, 'mark_delivered', 'admin');
+    return id;
+  }
+
+  // 1) Proforma FGO'da yok → fatura FGO'ya GİTMEZ; iş bekletilir (sonucu belirsiz yolu), gerekçe ve proforma numarası saklanır
+  const id = await deliveredOrder(623);
+  const fgo = fgoWith([766], { absent: new Set(['PRF623']) });
+  assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: fgo.fetchImpl, sleep: noSleep })), { done: 0, failed: 1 });
+  assert.equal(fgo.emits.length, 0, 'teslim faturası kesilmedi (emitere çağrılmadı)');
+  assert.deepEqual(fgo.statuses, ['PRF623'], 'yalnızca proforma soruldu');
+  let o = await load(id);
+  assert.equal(o.profile.stage, 'TESLIM_EDILDI');
+  assert.equal(o.profile.invoiceNo, null);
+  const job = await db.notificationOutbox.findFirstOrThrow({ where: { orderId: id, type: 'FGO_INVOICE' } });
+  assert.ok(isParked(job), 'iş yöneticinin kararını bekliyor');
+  assert.equal(job.payload.uncertain.reason, 'PROFORMA_MISSING');
+  assert.equal(job.payload.uncertain.proforma, 'PRF623');
+  assert.equal(job.payload.uncertain.series, 'GKH');
+  assert.equal(job.payload.uncertain.sentNo, undefined, 'elle numara gönderilmedi');
+  const alert = await db.adminAlert.findFirstOrThrow({ where: { orderId: id, type: 'FGO_UNCERTAIN' } });
+  assert.deepEqual([alert.details.reason, alert.details.proforma], ['PROFORMA_MISSING', 'PRF623']);
+  // Bekleyen iş yeniden çalıştırılmaz (işçi almaz)
+  assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: fgo.fetchImpl, sleep: noSleep })), { done: 0, failed: 0 });
+
+  // 2) Yönetici FGO'daki (elle kesilmiş) faturayı kaydeder: FGO'dan doğrulanır, yeni fatura kesilmez
+  const expected = Number(job.payload.uncertain.expectedGross).toFixed(2);
+  const check = fgoWith([], { totals: new Map([['GKH765', expected]]) });
+  const admin = { id: people.admin.id, role: people.admin.appRole };
+  assert.deepEqual(
+    await resolveUncertainJob(db, { jobId: job.id, action: 'RECORD', series: 'GKH', number: '765', actor: admin, secret: FGO_SECRET, appUrl: 'https://takip.test', fetchImpl: check.fetchImpl, recorders: UNCERTAIN_RECORDERS }),
+    { ok: true, doc: 'GKH765' },
+  );
+  assert.equal(check.emits.length, 0);
+  o = await load(id);
+  assert.deepEqual([o.profile.stage, o.profile.invoiceNo, o.status], ['FATURALANDI', 'GKH765', 'ARSIVLENDI']);
+  assert.equal(await db.fgoDocument.count({ where: { orderId: id, kind: 'INVOICE' } }), 1);
+
+  // 3) FGO'da fatura yoksa: yönetici onaylayıp "yeniden gönder" der → fatura kesilir, proforma yeniden SORULMAZ
+  const id2 = await deliveredOrder(624);
+  const f2 = fgoWith([767], { absent: new Set(['PRF624']) });
+  await dispatchFgoJobs(db, fgoCtx({ fetchImpl: f2.fetchImpl, sleep: noSleep }));
+  const job2 = await db.notificationOutbox.findFirstOrThrow({ where: { orderId: id2, type: 'FGO_INVOICE' } });
+  assert.ok(isParked(job2));
+  assert.deepEqual(await resolveUncertainJob(db, { jobId: job2.id, action: 'RETRY', confirm: true, actor: admin, recorders: UNCERTAIN_RECORDERS }), { ok: true });
+  f2.statuses.length = 0;
+  assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: f2.fetchImpl, sleep: noSleep })), { done: 1, failed: 0 });
+  assert.ok(!f2.statuses.includes('PRF624'), 'yöneticinin onayından sonra proforma yeniden sorulmaz');
+  assert.equal(f2.emits.length, 1);
+  assert.equal((await load(id2)).profile.invoiceNo, 'GKH767');
+
+  // 4) Proforma FGO'da duruyorsa ya da FGO'ya ulaşılamıyorsa fatura her zamanki gibi kesilir
+  const id3 = await deliveredOrder(625);
+  const f3 = fgoWith([768]);
+  assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: f3.fetchImpl, sleep: noSleep })), { done: 1, failed: 0 });
+  assert.equal(f3.statuses[0], 'PRF625');
+  assert.equal((await load(id3)).profile.invoiceNo, 'GKH768');
+  const id4 = await deliveredOrder(626);
+  const f4 = fgoWith([769]);
+  const flaky = async (url, init) => (String(url).endsWith('/factura/getstatus') && new URLSearchParams(init.body).get('Serie') === 'PRF'
+    ? Promise.reject(new TypeError('fetch failed'))
+    : f4.fetchImpl(url, init));
+  assert.deepEqual(await dispatchFgoJobs(db, fgoCtx({ fetchImpl: flaky, sleep: noSleep })), { done: 1, failed: 0 });
+  assert.equal((await load(id4)).profile.invoiceNo, 'GKH769', 'kontrol yalnızca korumadır; FGO\'ya ulaşılamaması faturayı durdurmaz');
+});

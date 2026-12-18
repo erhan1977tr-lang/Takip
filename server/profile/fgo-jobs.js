@@ -19,7 +19,7 @@ import { EmittedNotRecorded, expectedGross, mustPark, parkUncertain, recordOrPar
 import { getEnv } from '../env.js';
 import { bnrRate } from '../fx/bnr.js';
 import { FxUnavailable, fxDocumentText, fxSnapshot, resolveExchangeRate } from '../fx/resolve.js';
-import { FGO_UM, FgoError, dailyLimitReached, emitereForm, fgoEmit, fgoKey, fgoStatus, fgoReady, getFgoSettings, missingBilling, reserveInvoiceNumber, afterInvoiceIssued, ronTotal, fgoUnit, orderDetail, uncertainEmit } from '../integrations/fgo.js';
+import { FGO_UM, FgoError, dailyLimitReached, fgoDocumentAbsent, emitereForm, fgoEmit, fgoKey, fgoStatus, fgoReady, getFgoSettings, missingBilling, reserveInvoiceNumber, afterInvoiceIssued, ronTotal, fgoUnit, orderDetail, uncertainEmit } from '../integrations/fgo.js';
 import { claimFgoJob } from '../integrations/fgo-claim.js';
 import { dayDate, localDay, localDayStart } from './dates.js';
 import { FGO_INVOICE, FGO_PROFORMA, fgoActor, runProfileAction } from './transitions.js';
@@ -46,6 +46,23 @@ export const invoiceDocumentLines = (offer, orderNo = null) => documentLines(off
 
 class Permanent extends Error {}
 
+/**
+ * Teslim faturası kesilmeden önce siparişin proforması FGO'da YOK (4.10.2, karar 349 — ürün sahibinin kuralı): proforma
+ * FGO'da elle faturaya çevrilmiş ya da silinmiş olabilir; o zaman otomatik fatura ikinci (mükerrer) fatura olur. Fatura
+ * kesilmez, iş "sonucu belirsiz" yoluyla bekletilir ve yöneticiye sorulur (FGO'daki faturayı kaydet / yine de kes / vazgeç).
+ */
+class ProformaMissing extends Error {
+  /** @param {string} ref */
+  constructor(ref) {
+    super(`Proforma ${ref} FGO'da yok (FGO'da faturaya çevrilmiş ya da silinmiş olabilir); mükerrer fatura olmaması için teslim faturası kesilmedi`);
+    this.ref = ref;
+  }
+}
+const PROFORMA_MISSING = 'PROFORMA_MISSING';
+/** Yönetici bu iş için "FGO'da fatura yok, yine de kes" dedi mi (önceki bekletme proforma yüzündendi ve RETRY ile çözüldü) */
+const proformaCheckWaived = (row) => Array.isArray(row.payload?.uncertainHistory)
+  && row.payload.uncertainHistory.some((h) => h?.reason === PROFORMA_MISSING && h?.action === 'RETRY');
+
 async function alert(db, orderId, code, message, attempts, jobId = null) {
   await db.$transaction(async (tx) => {
     await writeHistory(tx, { orderId, event: 'FGO_FAILED', actorId: null, note: `${code}: ${message}`.slice(0, 200) });
@@ -58,9 +75,9 @@ async function alert(db, orderId, code, message, attempts, jobId = null) {
 
 /**
  * @param {import('@prisma/client').PrismaClient} db
- * @param {{ now?: Date, fetchImpl?: typeof fetch, bnrImpl?: typeof bnrRate, secret?: string, appUrl?: string, timeZone?: string, log?: Function }} ctx
+ * @param {{ now?: Date, fetchImpl?: typeof fetch, bnrImpl?: typeof bnrRate, secret?: string, appUrl?: string, timeZone?: string, log?: Function, sleep?: (ms: number) => Promise<unknown> }} ctx
  */
-export async function dispatchFgoJobs(db, { now = new Date(), fetchImpl = fetch, bnrImpl = bnrRate, secret, appUrl, timeZone, log = () => {} } = {}) {
+export async function dispatchFgoJobs(db, { now = new Date(), fetchImpl = fetch, bnrImpl = bnrRate, secret, appUrl, timeZone, log = () => {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const env = getEnv();
   secret ??= env.AUTH_SECRET;
   appUrl ??= env.APP_URL ?? '';
@@ -154,6 +171,27 @@ export async function dispatchFgoJobs(db, { now = new Date(), fetchImpl = fetch,
         }
       }
       lineList = lines;
+      // Mükerrer fatura koruması (4.10.2, karar 349): teslim faturasından önce siparişin proforması FGO'ya sorulur
+      // (getstatus, salt okunur). FGO kesin "belge yok" derse (fgoDocumentAbsent) fatura kesilmez, yöneticiye sorulur.
+      // FGO'ya ulaşılamazsa / başka bir yanıt gelirse bu yüzden durulmaz (kontrol yalnızca korumadır). Yönetici "FGO'da
+      // fatura yok, yine de kes" (RETRY) dediyse aynı iş için yeniden sorulmaz.
+      if (kind === 'invoice' && !proformaCheckWaived(row)) {
+        const pf = order.fgoDocuments.find((d) => d.kind === 'PROFORMA');
+        if (pf) {
+          let absent = false;
+          try {
+            await fgoStatus(settings, key, { series: pf.series, number: pf.number, appUrl }, fetchImpl);
+          } catch (err) {
+            absent = fgoDocumentAbsent(err);
+          }
+          await sleep(1100); // FGO saniyede bir istek kabul eder
+          if (absent) {
+            form = emitereForm({ settings, key, kind, orderNo: order.orderNo, appUrl, customer: order.customer, lines, rate, rateText: fxDocumentText(snap ?? p), number: null });
+            prepared = { kind, rate, rateDate: rateDay, source, amount: ronTotal(lines, rate), fx: snap };
+            throw new ProformaMissing(`${pf.series}${pf.number}`);
+          }
+        }
+      }
       // Numarayı FGO verir (karar 87); yalnızca yönetici elle numara girdiyse o numara gönderilir. Proforma hep FGO'dan.
       const sentNo = kind === 'invoice' ? await reserveInvoiceNumber(db, settings, { key, appUrl, fetchImpl }) : null;
       form = emitereForm({
@@ -182,6 +220,15 @@ export async function dispatchFgoJobs(db, { now = new Date(), fetchImpl = fetch,
       const msg = String(e?.message ?? e).slice(0, 500);
       // Belge FGO'da kesilmiş olabilir (karar 209): yeniden denenmez — yönetici FGO'ya bakıp karar verir
       // Belge kesildi ama kaydedilemedi (karar 288 — O4): aynı yol, kesilen numara saklanır
+      // Proforma FGO'da yok (karar 349): fatura kesilmedi; iş bekletilir, yönetici FGO'ya bakıp karar verir
+      if (e instanceof ProformaMissing && prepared && form) {
+        await parkUncertain(db, row, {
+          target: 'PROFILE', kind: row.type, orderIds: [order.id], orderNo: order.orderNo, prepared, expected: expectedGross(lineList, { rate: prepared.rate, vatRate: settings.vatRate }),
+          series: form.Serie, idExtern: form.IdExtern, error: msg, now, reason: PROFORMA_MISSING, proforma: e.ref,
+        });
+        log('FGO işi: proforma FGO\'da yok — fatura kesilmedi, yöneticiye soruldu', row.orderId);
+        continue;
+      }
       if (mustPark(e, uncertainEmit) && prepared && form) {
         await parkUncertain(db, row, {
           target: 'PROFILE', kind: row.type, orderIds: [order.id], orderNo: order.orderNo, prepared, expected: expectedGross(lineList, { rate: prepared.rate, vatRate: settings.vatRate }),

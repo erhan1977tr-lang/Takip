@@ -82,13 +82,15 @@ export function expectedGross(lines, { rate, vatRate }) {
  *   customerId?: string | null, orderNo?: string | null, prepared: object, expected: { gross: number, tolerance: number },
  *   series: string, idExtern: string, error: string, now?: Date }} p
  */
-export async function parkUncertain(db, row, { target, kind, orderIds = [], batchId = null, customerId = null, orderNo = null, prepared, expected, series, idExtern, error, now = new Date(), issued = null, sentNo = null }) {
+export async function parkUncertain(db, row, { target, kind, orderIds = [], batchId = null, customerId = null, orderNo = null, prepared, expected, series, idExtern, error, now = new Date(), issued = null, sentNo = null, reason = null, proforma = null }) {
   const attempt = row.attempts + 1;
   const msg = String(error ?? '').slice(0, 300);
   // issued: FGO'nun verdiği seri + numara (belge kesildi, kayıt yazılamadı — O4); sentNo: gönderilen tek seferlik elle numara (D7)
   const uncertain = {
     at: now.toISOString(), target, kind, attempt, error: msg, idExtern, series, expectedGross: expected.gross, tolerance: expected.tolerance, prepared,
     ...(issued ? { issued } : {}), ...(sentNo ? { sentNo: String(sentNo) } : {}),
+    // reason: bekletmenin nedeni belirsiz yanıt değilse (PROFORMA_MISSING — karar 349: belge hiç gönderilmedi, proforma FGO'da yok)
+    ...(reason ? { reason: String(reason) } : {}), ...(proforma ? { proforma: String(proforma) } : {}),
   };
   await db.$transaction(async (tx) => {
     await tx.notificationOutbox.update({
@@ -96,13 +98,13 @@ export async function parkUncertain(db, row, { target, kind, orderIds = [], batc
       data: { availableAt: PARKED_UNTIL, lastError: `${UNCERTAIN_MARK} ${msg}`.slice(0, 500), payload: { ...(row.payload ?? {}), uncertain } },
     });
     await tx.adminAlert.createMany({
-      data: [{ type: UNCERTAIN_ALERT, orderId: orderIds[0] ?? null, dedupeKey: `fgo-uncertain:${row.id}:${attempt}`, details: { target, kind, jobId: row.id, idExtern, series, expectedGross: expected.gross, error: msg, orderNo, batchId, customerId, ...(issued ? { issued } : {}) } }],
+      data: [{ type: UNCERTAIN_ALERT, orderId: orderIds[0] ?? null, dedupeKey: `fgo-uncertain:${row.id}:${attempt}`, details: { target, kind, jobId: row.id, idExtern, series, expectedGross: expected.gross, error: msg, orderNo, batchId, customerId, ...(issued ? { issued } : {}), ...(reason ? { reason, proforma } : {}) } }],
       skipDuplicates: true,
     });
     for (const orderId of orderIds) await writeHistory(tx, { orderId, event: 'FGO_UNCERTAIN', actorId: null, note: kind });
     await writeAudit(tx, {
       action: 'FGO_DOC_UNCERTAIN', entityType: 'NotificationOutbox', entityId: row.id, userId: null,
-      details: { target, kind, orderIds, batchId, idExtern, series, expectedGross: expected.gross, attempt, error: msg, before: 'PENDING', after: 'UNCERTAIN' },
+      details: { target, kind, orderIds, batchId, idExtern, series, expectedGross: expected.gross, attempt, error: msg, before: 'PENDING', after: 'UNCERTAIN', ...(reason ? { reason, proforma } : {}) },
     }, { role: 'SYSTEM' });
   });
   const { notifyStaff } = await import('../notifications/inapp.js');

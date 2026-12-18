@@ -2,7 +2,7 @@ import type { MsgKey, T } from '@/lib/i18n';
 import { fmtDateTime, fmtMoney } from '@/lib/format';
 import { ConfirmButton } from '@/components/ConfirmButton';
 
-type Uncertain = { at?: string; kind?: string; error?: string; idExtern?: string; series?: string; expectedGross?: number; issued?: { series?: string; number?: string } };
+type Uncertain = { at?: string; kind?: string; error?: string; idExtern?: string; series?: string; expectedGross?: number; issued?: { series?: string; number?: string }; reason?: string; proforma?: string };
 type Job = { id: string; payload: unknown };
 const UNC_ERRORS = ['NOT_UNCERTAIN', 'CONFIRM', 'BAD_NUMBER', 'SERIES', 'EXISTS_IN_TAKIP', 'FGO_DISABLED', 'NO_KEY', 'NOT_IN_FGO', 'UNVERIFIED', 'TOTAL_MISMATCH', 'FORBIDDEN', 'NOT_ALLOWED'];
 const KINDS = ['PROFORMA', 'ADVANCE', 'INVOICE', 'FGO_PROFORMA', 'FGO_INVOICE'];
@@ -32,9 +32,12 @@ export function UncertainReview({ jobs, t, action, hidden, sp }: {
         const u = ((j.payload as { uncertain?: Uncertain } | null)?.uncertain ?? {}) as Uncertain;
         const kind = KINDS.includes(u.kind ?? '') ? u.kind! : 'INVOICE';
         return (
-          <div key={j.id} className="uncertain-job" data-uncertain-job={j.id}>
+          <div key={j.id} className="uncertain-job" data-uncertain-job={j.id} data-uncertain-reason={u.reason ?? undefined}>
             <p style={{ marginTop: 0 }}>
-              {t('finance.uncertain.lead', { kind: t(`finance.uncertain.kinds.${kind}` as MsgKey), error: u.error ?? '—', ref: u.idExtern ?? '—' })}
+              {/* Proforma FGO'da yok (karar 349): fatura hiç gönderilmedi — ayrı açıklama */}
+              {u.reason === 'PROFORMA_MISSING'
+                ? t('finance.uncertain.leadProformaMissing', { proforma: u.proforma ?? '—' })
+                : t('finance.uncertain.lead', { kind: t(`finance.uncertain.kinds.${kind}` as MsgKey), error: u.error ?? '—', ref: u.idExtern ?? '—' })}
             </p>
             <p className="small muted">
               {t('finance.uncertain.expected', { amount: fmtMoney(u.expectedGross ?? 0, 'RON'), series: u.series ?? '—' })} · {t('finance.uncertain.at', { date: fmtDateTime(u.at) })}
