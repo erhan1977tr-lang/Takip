@@ -107,6 +107,7 @@ export default {
   uncertain: {
     title: 'Document FGO cu rezultat incert',
     lead: 'Nu s-a primit răspuns la cererea de {kind} trimisă la FGO ({error}). Documentul poate fi deja emis în FGO; de aceea nu a fost retrimis automat. Căutați în FGO după identificatorul {ref} (IdExtern).',
+    leadProformaMissing: 'Factura de livrare NU a fost emisă: proforma comenzii, {proforma}, nu există în FGO. Proforma poate fi transformată manual în factură în FGO sau ștearsă; o factură automată ar fi fost dublă. Verificați facturile acestui client în FGO: dacă factura există, introduceți seria + numărul și salvați (nu se emite o factură nouă); dacă nu, bifați confirmarea și emiteți factura.',
     expected: 'Total așteptat (cu TVA): {amount} · seria {series}',
     issued: "FGO a emis acest document cu numărul {ref}, dar înregistrarea în TAKİP nu a putut fi scrisă. Documentul nu a fost retrimis; verificați în FGO și înregistrați-l.",
     at: 'Ora: {date}',
